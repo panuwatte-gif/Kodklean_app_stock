@@ -1151,7 +1151,7 @@ export const getStockInItems = () =>
   dbGet('kk_count_item?active=eq.true&select=id,name,grp,unit,sort_order&order=sort_order,id');
 // รายการที่กรอกไว้ในช่วงวันที่ (เฉพาะแถวปัจจุบัน ไม่รวมที่ยกเลิกแล้ว)
 export const getStockEntries = (from, to) =>
-  dbGet(`kk_stock_entry?is_current=is.true&kind=neq.count&entry_date=gte.${from}&entry_date=lte.${to}&select=id,entry_date,location,kind,count_item_id,qty,note,recorded_by,created_at&order=entry_date.desc,id.desc`);
+  dbGet(`kk_stock_entry?is_current=is.true&entry_date=gte.${from}&entry_date=lte.${to}&select=id,entry_date,location,kind,count_item_id,qty,note,recorded_by,created_at&order=entry_date.desc,id.desc`);
 // คงเหลือตามระบบของคลังหนึ่ง (ฐานคำนวณใหม่จากข้อมูลดิบทุกครั้ง)
 export const getStockBalance = loc =>
   dbGet(`kk_view_stock_balance?location=eq.${encodeURIComponent(loc)}&select=count_item_id,name,grp,unit,count_date,count_qty,bought,used,sent_r9,got_r9,sold_waste,balance,negative,never_counted&order=grp,name`);

@@ -13,6 +13,7 @@ const S = () => T.stock;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const fmt = (v, unit) => `${(Math.round(num(v) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })}${unit ? ' ' + unit : ''}`;
+const kindsFor = loc => S().kinds.filter(k => !k.only || k.only === loc);
 const newKey = () => `st-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 // สถานะเริ่มต้นของแท็บ
@@ -86,7 +87,8 @@ export function stockBody(st, state) {
         <div class="st-bal${b.negative ? ' is-neg' : ''}"><span><b>${esc(b.name)}</b><em>${fillText(U.balLine, { d: dayShort(String(b.count_date).slice(0, 10)), c: fmt(b.count_qty, ''), in: fmt(num(b.bought) + num(b.got_r9), ''), out: fmt(num(b.used) + num(b.sent_r9) + num(b.sold_waste), '') })}</em></span><b>${fmt(b.balance, b.unit)}</b></div>`).join('')
         : `<p class="mp-empty">${U.balNone}</p>`}
     </div>`;
-  return chips(U.locs, st.loc, 'data-st-loc') + chips(U.kinds, st.kind, 'data-st-kind')
+  // นับจริงของคลังทองหล่อใช้หน้านับสต๊อกเดิม · คลังที่ไม่มีหน้านับ (พระราม 9) นับที่นี่
+  return chips(U.locs, st.loc, 'data-st-loc') + chips(kindsFor(st.loc), st.kind, 'data-st-kind')
     + `<input class="st-search" type="search" placeholder="${U.search}" value="${esc(st.q)}" data-st-q>`
     + `<div class="r9-card"><div class="r9-card__head"><div class="r9-card__t"><div class="r9-card__title">${U.kinds.find(k => k.id === st.kind).title}</div><div class="r9-card__sub">${fillText(U.filled, { n: filled })}</div></div></div>${list}</div>`
     + `<input class="st-note" type="text" maxlength="120" placeholder="${U.notePh}" value="${esc(st.note || '')}" data-st-note>`
@@ -123,7 +125,14 @@ export async function stockClick(event, ctx) {
   const { st, state, draw, reload } = ctx;
   const U = S();
   const loc = event.target.closest('[data-st-loc]');
-  if (loc) { if (st.loc !== loc.dataset.stLoc) { st.loc = loc.dataset.stLoc; st.ready = false; draw(); await reload(); } return true; }
+  if (loc) {
+    if (st.loc !== loc.dataset.stLoc) {
+      st.loc = loc.dataset.stLoc;
+      if (!kindsFor(st.loc).some(k => k.id === st.kind)) st.kind = 'buy';
+      st.ready = false; draw(); await reload();
+    }
+    return true;
+  }
   const kind = event.target.closest('[data-st-kind]');
   if (kind) { st.kind = kind.dataset.stKind; draw(); return true; }
   const grp = event.target.closest('[data-st-grp]');

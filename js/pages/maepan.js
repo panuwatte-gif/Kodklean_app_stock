@@ -1,4 +1,4 @@
-// หน้างานของแม่พัน — คุม 3 แท็บ (รายได้ประจำวัน / บันทึกส่งพระราม 9 / ต้นทุนสินค้า) วันที่ทำงาน และปุ่มบันทึกของแต่ละแท็บ
+// หน้างานของแม่พัน — คุม 4 แท็บ (รายได้ประจำวัน / บันทึกส่งพระราม 9 / ต้นทุนสินค้า / ของเข้า & สต๊อก) วันที่ทำงาน และปุ่มบันทึกของแต่ละแท็บ
 import { todayIso, getStaff } from '../shared/data.js';
 import { MAEPAN_UI as T } from '../shared/config.js';
 import { workTopHtml, workFootHtml } from '../shared/work-ui.js';
@@ -10,6 +10,7 @@ import { loadIncome, saveIncome, incomeHistory, incomeClick, incomeInput } from 
 import { r9Body, loadR9, sendR9, r9History, r9Click, r9Input } from './maepan-r9.js';
 import { costBody } from './maepan-cost-view.js';
 import { loadCost, saveCost, costHistory, costClick, costInput } from './maepan-cost.js';
+import { stockState, stockBody, loadStock, saveStock, stockHistory, stockClick, stockInput } from './maepan-stock.js';
 
 const ROLE_TEXT = { owner: 'เจ้าของร้าน', lead: 'หัวหน้า', staff: 'พนักงาน' };
 
@@ -19,8 +20,9 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
   const inc = { brands: [], channels: [], all: [], data: {}, dirty: {}, brand: null, ready: false, error: false };
   const r9 = { cats: [], items: [], rounds: [], draft: null, ready: false, error: false };
   const cs = { items: [], draft: {}, r9: new Set(), staff: [], grp: 'all', q: '', closed: {}, ready: false, error: false };
+  const st = stockState();
   const el = sel => root.querySelector(sel);
-  const body = { income: () => incomeBody(inc), r9: () => r9Body(r9, state), cost: () => costBody(cs) };
+  const body = { income: () => incomeBody(inc), r9: () => r9Body(r9, state), cost: () => costBody(cs), stock: () => stockBody(st, state) };
 
   const draw = () => {
     const page = T.pages[state.tab];
@@ -32,17 +34,18 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
     el('#mp-foot').innerHTML = workFootHtml(page.save, page.hist);
   };
 
-  const ctx = { state, inc, r9, cs, root, draw, reload: () => reload() };
+  const ctx = { state, inc, r9, cs, st, root, draw, reload: () => reload() };
 
   // โหลดข้อมูลของแท็บที่เปิดอยู่ (โหลดครั้งเดียว แล้วเก็บไว้)
   const load = async () => {
     if (state.tab === 'income' && !inc.ready) { await loadIncome(inc, state.date); draw(); }
     if (state.tab === 'r9' && !r9.ready) { await loadR9(r9, state); draw(); }
     if (state.tab === 'cost' && !cs.ready) { await loadCost(cs); draw(); }
+    if (state.tab === 'stock' && !st.ready) { await loadStock(st, state); draw(); }
   };
 
   const reload = async () => {
-    ({ income: inc, r9, cost: cs })[state.tab].ready = false;
+    ({ income: inc, r9, cost: cs, stock: st })[state.tab].ready = false;
     draw();
     await load();
   };
@@ -65,32 +68,35 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
       // ต้นทุนพระราม 9 กับต้นทุนสินค้าเป็นชุดเดียวกัน → สลับมาแท็บไหนก็โหลดค่าล่าสุด (ยกเว้นมีต้นทุนที่แก้ค้างไว้)
       if (state.tab === 'r9') r9.ready = false;
       if (state.tab === 'cost' && !Object.keys(cs.draft).length) cs.ready = false;
+      if (state.tab === 'stock') st.ready = false;   // คงเหลือเปลี่ยนตามที่คนอื่นกรอก/ปิดร้าน โหลดใหม่ทุกครั้ง (ร่างที่กรอกค้างไม่หาย)
       draw(); return load();
     }
     if (event.target.closest('[data-back]')) return onGo('mywork');
     if (event.target.closest('[data-save]')) {
-      const save = { income: () => saveIncome(inc, state.date), r9: () => sendR9(r9, state), cost: () => saveCost(cs) };
+      const save = { income: () => saveIncome(inc, state.date), r9: () => sendR9(r9, state), cost: () => saveCost(cs), stock: () => saveStock(st, state) };
       if (await save[state.tab]()) return reload();
       return;
     }
     if (event.target.closest('[data-hist]')) {
-      return ({ income: () => incomeHistory(inc, state.date), r9: () => r9History(r9), cost: () => costHistory(cs) })[state.tab]();
+      return ({ income: () => incomeHistory(inc, state.date), r9: () => r9History(r9), cost: () => costHistory(cs), stock: () => stockHistory(st, state) })[state.tab]();
     }
     if (state.tab === 'cost') { costClick(event, ctx); return; }
-    if (state.tab === 'income' ? await incomeClick(event, ctx) : r9Click(event, ctx)) return;
-    if (await handleDateClick(event, state)) { inc.ready = false; draw(); load(); }
+    if (state.tab === 'stock' && await stockClick(event, ctx)) return;
+    if (state.tab !== 'stock' && (state.tab === 'income' ? await incomeClick(event, ctx) : r9Click(event, ctx))) return;
+    if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; draw(); load(); }
   });
 
   root.addEventListener('input', event => {
     if (state.tab === 'income') incomeInput(event, ctx);
     else if (state.tab === 'r9') r9Input(event, ctx);
+    else if (state.tab === 'stock') stockInput(event, ctx);
     else costInput(event, ctx);
   });
 
   root.addEventListener('change', async event => {
     const elm = event.target;
     if (state.tab === 'cost') return;
-    if (elm.matches('#mp-date-pick') && await handleDatePick(elm.value, state)) { inc.ready = false; draw(); load(); }
+    if (elm.matches('#mp-date-pick') && await handleDatePick(elm.value, state)) { inc.ready = false; st.ready = false; draw(); load(); }
     else if (elm.matches('[data-from]')) { state.from = elm.value; state.built = false; draw(); }
     else if (elm.matches('[data-to]')) { state.to = elm.value; state.built = false; draw(); }
   });

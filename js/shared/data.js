@@ -1144,3 +1144,20 @@ export const removeBuyItem = id => dbPatch(`kk_buy_item?id=eq.${Number(id)}`, { 
 // บันทึกยอดซื้อ 1 ร้าน 1 วัน ผ่าน kk_buy_save (กันชน: loaded = เวลาแก้ล่าสุดตอนโหลดมา · มีคนแก้ก่อน = BUY_CONFLICT)
 export const saveBuyDay = ({ date, shop, lines, manual, by, loaded }) =>
   dbPost('rpc/kk_buy_save', { p_date: date, p_shop: shop, p_lines: lines, p_total_manual: manual, p_by: by, p_loaded: loaded });
+
+// ---- สต๊อกตามระบบ: ของเข้า / ขายแยก / ทิ้ง (kk_stock_entry) + คงเหลือ (kk_view_stock_balance) ----
+// รายการที่กรอกได้ = ทุกรายการในสต๊อกที่ยังใช้งาน
+export const getStockInItems = () =>
+  dbGet('kk_count_item?active=eq.true&select=id,name,grp,unit,sort_order&order=sort_order,id');
+// รายการที่กรอกไว้ในช่วงวันที่ (เฉพาะแถวปัจจุบัน ไม่รวมที่ยกเลิกแล้ว)
+export const getStockEntries = (from, to) =>
+  dbGet(`kk_stock_entry?is_current=is.true&kind=neq.count&entry_date=gte.${from}&entry_date=lte.${to}&select=id,entry_date,location,kind,count_item_id,qty,note,recorded_by,created_at&order=entry_date.desc,id.desc`);
+// คงเหลือตามระบบของคลังหนึ่ง (ฐานคำนวณใหม่จากข้อมูลดิบทุกครั้ง)
+export const getStockBalance = loc =>
+  dbGet(`kk_view_stock_balance?location=eq.${encodeURIComponent(loc)}&select=count_item_id,name,grp,unit,count_date,count_qty,bought,used,sent_r9,got_r9,sold_waste,balance,negative,never_counted&order=grp,name`);
+// เพิ่มรายการ (กุญแจกันกดซ้ำ idempotency_key ชน = ข้าม ไม่เพิ่มซ้ำ)
+export const addStockEntries = rows => dbInsertIgnore('kk_stock_entry?on_conflict=idempotency_key', rows);
+// ยกเลิกรายการที่กรอกผิด (ไม่ลบ เก็บไว้ดูย้อนหลังได้)
+export const voidStockEntry = (id, by) =>
+  dbPatch(`kk_stock_entry?id=eq.${Number(id)}&is_current=is.true`, { is_current: false, note: `ยกเลิกโดย ${by || '-'}` });
+

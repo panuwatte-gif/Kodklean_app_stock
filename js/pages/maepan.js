@@ -11,6 +11,7 @@ import { r9Body, loadR9, sendR9, r9History, r9Click, r9Input } from './maepan-r9
 import { costBody } from './maepan-cost-view.js';
 import { loadCost, saveCost, costHistory, costClick, costInput } from './maepan-cost.js';
 import { stockState, stockBody, loadStock, saveStock, stockHistory, stockClick, stockInput } from './maepan-stock.js';
+import { prepState, prepBody, loadPrep } from './maepan-prep.js';
 
 const ROLE_TEXT = { owner: 'เจ้าของร้าน', lead: 'หัวหน้า', staff: 'พนักงาน' };
 
@@ -21,8 +22,9 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
   const r9 = { cats: [], items: [], rounds: [], draft: null, ready: false, error: false };
   const cs = { items: [], draft: {}, r9: new Set(), staff: [], grp: 'all', q: '', closed: {}, ready: false, error: false };
   const st = stockState();
+  const pp = prepState();   // แท็บเตรียมของ (อ่านอย่างเดียว)
   const el = sel => root.querySelector(sel);
-  const body = { income: () => incomeBody(inc), r9: () => r9Body(r9, state), cost: () => costBody(cs), stock: () => stockBody(st, state) };
+  const body = { income: () => incomeBody(inc), r9: () => r9Body(r9, state), cost: () => costBody(cs), stock: () => stockBody(st, state), prep: () => prepBody(pp, state) };
 
   const draw = () => {
     const page = T.pages[state.tab];
@@ -31,7 +33,8 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
     el('#mp-date').innerHTML = dateBarHtml(state.date, 'mp-date-pick') + dateBandHtml(state.date);
     el('#mp-tabs').innerHTML = tabsHtml(state.tab);
     el('#mp-body').innerHTML = body[state.tab]();
-    el('#mp-foot').innerHTML = workFootHtml(page.save, page.hist);
+    el('#mp-foot').hidden = !page.save;   // แท็บอ่านอย่างเดียวไม่มีปุ่มบันทึก
+    el('#mp-foot').innerHTML = page.save ? workFootHtml(page.save, page.hist) : '';
   };
 
   const ctx = { state, inc, r9, cs, st, root, draw, reload: () => reload() };
@@ -42,10 +45,11 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
     if (state.tab === 'r9' && !r9.ready) { await loadR9(r9, state); draw(); }
     if (state.tab === 'cost' && !cs.ready) { await loadCost(cs); draw(); }
     if (state.tab === 'stock' && !st.ready) { await loadStock(st, state); draw(); }
+    if (state.tab === 'prep' && !pp.ready) { await loadPrep(pp, state); draw(); }
   };
 
   const reload = async () => {
-    ({ income: inc, r9, cost: cs, stock: st })[state.tab].ready = false;
+    ({ income: inc, r9, cost: cs, stock: st, prep: pp })[state.tab].ready = false;
     draw();
     await load();
   };
@@ -68,6 +72,7 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
       // ต้นทุนพระราม 9 กับต้นทุนสินค้าเป็นชุดเดียวกัน → สลับมาแท็บไหนก็โหลดค่าล่าสุด (ยกเว้นมีต้นทุนที่แก้ค้างไว้)
       if (state.tab === 'r9') r9.ready = false;
       if (state.tab === 'cost' && !Object.keys(cs.draft).length) cs.ready = false;
+      if (state.tab === 'prep') pp.ready = false;
       if (state.tab === 'stock') st.ready = false;   // คงเหลือเปลี่ยนตามที่คนอื่นกรอก/ปิดร้าน โหลดใหม่ทุกครั้ง (ร่างที่กรอกค้างไม่หาย)
       draw(); return load();
     }
@@ -80,13 +85,15 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
     if (event.target.closest('[data-hist]')) {
       return ({ income: () => incomeHistory(inc, state.date), r9: () => r9History(r9), cost: () => costHistory(cs), stock: () => stockHistory(st, state) })[state.tab]();
     }
+    if (state.tab === 'prep') { if (event.target.closest('[data-pp-retry]')) return reload(); if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; pp.ready = false; draw(); load(); } return; }
     if (state.tab === 'cost') { costClick(event, ctx); return; }
     if (state.tab === 'stock' && await stockClick(event, ctx)) return;
     if (state.tab !== 'stock' && (state.tab === 'income' ? await incomeClick(event, ctx) : r9Click(event, ctx))) return;
-    if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; draw(); load(); }
+    if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; pp.ready = false; draw(); load(); }
   });
 
   root.addEventListener('input', event => {
+    if (state.tab === 'prep') return;
     if (state.tab === 'income') incomeInput(event, ctx);
     else if (state.tab === 'r9') r9Input(event, ctx);
     else if (state.tab === 'stock') stockInput(event, ctx);
@@ -96,7 +103,7 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
   root.addEventListener('change', async event => {
     const elm = event.target;
     if (state.tab === 'cost') return;
-    if (elm.matches('#mp-date-pick') && await handleDatePick(elm.value, state)) { inc.ready = false; st.ready = false; draw(); load(); }
+    if (elm.matches('#mp-date-pick') && await handleDatePick(elm.value, state)) { inc.ready = false; st.ready = false; pp.ready = false; draw(); load(); }
     else if (elm.matches('[data-from]')) { state.from = elm.value; state.built = false; draw(); }
     else if (elm.matches('[data-to]')) { state.to = elm.value; state.built = false; draw(); }
   });

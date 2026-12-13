@@ -425,3 +425,12 @@
 .pp-cov { font-weight: 700; }
 .pp-cov--dim { font-weight: 400; color: #9AA1AE; }
 .pp-cov--bad { color: #C0392B; }
+
+.pp-det { border-top: 1px solid #E7EAF0; }
+.pp-det > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; margin-top: 0; padding: 11px 2px; font-size: 14px; color: #2A3140; }
+.pp-det > summary::-webkit-details-marker { display: none; }
+.pp-det > summary::after { content: '▾'; margin-left: 8px; color: #9AA1AE; }
+.pp-det[open] > summary::after { content: '▴'; }
+.pp-det > summary em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 12px; color: #9AA1AE; }
+.pp-row b { font-weight: 800; }
+.pp-row small { font-size: 11px; color: #7A8292; }

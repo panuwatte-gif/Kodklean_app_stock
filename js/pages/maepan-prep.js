@@ -1,7 +1,7 @@
-// แท็บ "เตรียมของ" ของแม่พัน — อ่านอย่างเดียว: เนื้อสัตว์ที่ต้องทำสุกเช้านี้ / ของละลายที่ต้องมี / ของใกล้หมด / คงเหลือพอใช้กี่วัน
+// แท็บ "สต๊อก & เตรียม" ของแม่พัน — อ่านอย่างเดียว: สต๊อกคงเหลือทุกรายการ / เนื้อสัตว์ที่ต้องทำสุกเช้านี้ / ของละลายที่ต้องมี / ของใกล้หมด / คงเหลือพอใช้กี่วัน
 // ตัวเลขทั้งหมดมาจากฐาน (ฟังก์ชัน kk_prep_guide) หน้านี้ไม่มีสูตร · ปรับค่า (กี่วัน / กี่ % / กลุ่มที่แสดง) ที่ตาราง kk_prep_guide_config
 // ข้อความทั้งหมดอยู่ที่ config.js (MAEPAN_UI.prep)
-import { getPrepGuide, todayIso } from '../shared/data.js';
+import { getPrepGuide, getStockBalance, todayIso } from '../shared/data.js';
 import { MAEPAN_UI as T } from '../shared/config.js';
 import { dayShort, shiftIso, fillText } from '../shared/format.js';
 
@@ -10,16 +10,16 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const kg = v => (Math.round(num(v) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-export const prepState = () => ({ rows: [], cfg: null, date: null, ready: false, error: false });
+export const prepState = () => ({ rows: [], bal: [], cfg: null, date: null, ready: false, error: false });
 
 // โหลดตัวเลขของวันที่เลือก (ฐานคำนวณใหม่ทุกครั้งจากยอดขายก่อนวันนั้น)
 export async function loadPrep(pp, state) {
   pp.error = false;
   try {
-    const rows = await getPrepGuide(U().loc, state.date);
-    if (!Array.isArray(rows)) throw new Error('bad');
-    pp.rows = rows; pp.date = state.date;
-  } catch { pp.error = true; pp.rows = []; }
+    const [rows, bal] = await Promise.all([getPrepGuide(U().loc, state.date), getStockBalance(U().loc)]);
+    if (!Array.isArray(rows) || !Array.isArray(bal)) throw new Error('bad');
+    pp.rows = rows; pp.bal = bal; pp.date = state.date;
+  } catch { pp.error = true; pp.rows = []; pp.bal = []; }
   pp.ready = true;
 }
 
@@ -59,26 +59,39 @@ export function prepBody(pp, state) {
   const thaw = rows.filter(r => num(r.thaw_par) > 0);
   const lowDays = num(first.low_days) || 3, thawDays = num(first.thaw_days) || 2;   // ค่าจากตาราง kk_prep_guide_config
   const low = rows.filter(r => !r.never_counted && (r.negative || (r.cover_days !== null && r.cover_days !== undefined && num(r.cover_days) < lowDays)));
+  // สต๊อกทุกรายการของคลัง (คงเหลือตอนนี้) · "พอใช้" มีเฉพาะรายการที่ระบบหักตามออเดอร์ให้
+  const guide = {}; rows.forEach(r => { guide[r.count_item_id] = r; });
+  const all = pp.bal;
   const order = T.stock.groups, pos = g => (order.indexOf(g) < 0 ? 99 : order.indexOf(g));
-  const groups = [...new Set(rows.map(r => r.grp))].sort((a, b) => pos(a) - pos(b));
+  const groups = [...new Set(all.map(r => r.grp))].sort((x, y) => pos(x) - pos(y));
+  const negN = all.filter(r => r.negative && !r.never_counted).length;
 
   const lowHtml = low.length
     ? low.map(r => `<div class="pp-big pp-big--low"><span>${esc(r.name)}</span><b>${r.negative ? '!' : kg(r.cover_days)}</b><em>${r.negative ? X.neg : 'วัน'}</em></div>`).join('')
     : `<p class="mp-empty">${X.lowNone}</p>`;
 
-  const table = groups.map(g => `
-    <div class="pp-grp">${esc(g)}</div>
-    ${rows.filter(r => r.grp === g).map(r => {
-      const c = coverText(r);
-      return `<div class="pp-row"><span>${esc(r.name)}</span><span>${num(r.avg_use) > 0 ? kg(r.avg_use) : '—'}</span><span>${r.never_counted ? '—' : kg(r.balance)}</span><span class="pp-cov${c.c ? ' pp-cov--' + c.c : ''}">${c.t}</span></div>`;
-    }).join('')}`).join('');
+  const table = groups.map(g => {
+    const list = all.filter(r => r.grp === g);
+    return `
+    <details class="pp-det"${X.openGroups.includes(g) ? ' open' : ''}>
+      <summary class="pp-grp"><span>${esc(g)}</span><em>${fillText(X.grpCount, { n: list.length })}</em></summary>
+      ${list.map(r => {
+        const gd = guide[r.count_item_id];
+        const c = r.never_counted ? { t: X.never, c: 'dim' } : r.negative ? { t: X.neg, c: 'bad' } : gd ? coverText(gd) : { t: '—', c: 'dim' };
+        return `<div class="pp-row"><span>${esc(r.name)}</span><span>${r.never_counted ? '—' : `<b>${kg(r.balance)}</b> <small>${esc(r.unit || '')}</small>`}</span><span>${r.count_date ? dayShort(String(r.count_date).slice(0, 10)) : '—'}</span><span class="pp-cov${c.c ? ' pp-cov--' + c.c : ''}">${c.t}</span></div>`;
+      }).join('')}
+    </details>`;
+  }).join('');
+  const stockInner = all.length
+    ? `${negN ? `<p class="pp-note pp-note--warn">${fillText(X.negWarn, { n: negN })}</p>` : ''}<div class="pp-row pp-row--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${table}`
+    : `<p class="mp-empty">${X.none}</p>`;
 
   return `
     <div class="pp">
       ${notes.join('')}
+      ${card(X.stockTitle, X.stockSub, stockInner)}
       ${first.closed ? '' : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
       ${card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw')}
       ${card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low')}
-      ${card(X.stockTitle, X.stockSub, `<div class="pp-row pp-row--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${table}`)}
     </div>`;
 }

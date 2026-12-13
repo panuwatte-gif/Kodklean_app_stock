@@ -336,6 +336,8 @@ export const STOCK_ITEM_ACTIONS = [
 
 // ข้อความทั้งหมดของหน้านับสต๊อก ({done} {all} {n} = ช่องเติมตัวเลข)
 export const STOCK_COUNT_UI = {
+  // ปุ่มสลับบนสุดของหน้าสต๊อก (คงเหลือ = อ่านอย่างเดียว · นับ = หน้ากรอกเดิม)
+  screens: [{ id: 'bal', label: 'คงเหลือตอนนี้' }, { id: 'count', label: 'กรอกนับสต๊อก' }],
   title: 'นับสต๊อก',
   sumHead: 'ผลนับสต๊อกวันนี้',
   cellAll: 'ต้องนับ',

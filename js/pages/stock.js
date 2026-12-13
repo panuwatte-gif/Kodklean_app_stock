@@ -9,9 +9,10 @@ import { isMine } from '../shared/assign.js';
 import { whoHtml, tabsHtml, sumHtml, progressHtml, formulaHtml, filtersHtml, itemActionsHtml, catsHtml } from './stock-list.js';
 import { photoOf, qtyHtml, resultHtml, isBothPlaces, isBadSplit, groupsHtml } from './stock-rows.js';
 import { itemActions } from './stock-form.js';
+import { prepState, loadPrep, prepBody } from './maepan-prep.js';   // หน้าจอคงเหลือชุดเดียวกับแท็บสต๊อกของแม่พัน
 
 // สิ่งที่ผู้ใช้เลือกอยู่บนหน้านี้ (ไม่แชร์ข้ามหน้า)
-const view = { tab: 'kitchen', grp: 'all', q: '', mine: true, left: false, mode: null, closed: {} };
+const view = { screen: 'bal', tab: 'kitchen', grp: 'all', q: '', mine: true, left: false, mode: null, closed: {} };
 
 // เอาโครงหน้าที่โหลดมาแล้ว มาเติมรายการที่ต้องนับจากฐานข้อมูล
 export async function mountStockPage(root) {
@@ -30,6 +31,18 @@ export async function mountStockPage(root) {
   box('#stk-empty').textContent = T.loading;
   box('#stk-empty').hidden = false;
   box('#stk-formula').innerHTML = formulaHtml();
+
+  // โหมดคงเหลือตอนนี้ (อ่านอย่างเดียว ไม่ต้องมีใครกรอกวันนั้นก็เห็น) — เปิดหน้ามาเจอโหมดนี้ก่อน
+  const pp = prepState(), balDay = { date };
+  const drawBal = () => { box('#stk-bal').innerHTML = view.screen === 'bal' ? prepBody(pp, balDay) : ''; };
+  const loadBal = async () => { pp.ready = false; drawBal(); await loadPrep(pp, balDay); drawBal(); };
+  const drawMode = () => {
+    (root.querySelector('.stk') || root).classList.toggle('is-bal', view.screen === 'bal');
+    box('#stk-mode').innerHTML = T.screens.map(m => `<button class="stk-mode__b${m.id === view.screen ? ' is-on' : ''}" type="button" data-screen="${m.id}">${m.label}</button>`).join('');
+    drawBal();
+  };
+  drawMode();
+  loadBal();
 
   // รายการนี้เป็นงานของฉันไหม — ดูจากหน้าแบ่งงานก่อน (ยังไม่เคยแบ่ง = ใช้ตารางหน้าที่เดิม)
   const mineOf = item => isMine(assigns, 'count', item, staffCode(),
@@ -159,7 +172,9 @@ export async function mountStockPage(root) {
     if (move) manage.move(row.dataset.id, move.dataset.move === 'up' ? -1 : 1);
     else if (hit('[data-photo]') && !view.mode) changePhoto(hit('[data-photo]').dataset.photo);
     else if (hit('#stk-save')) saveAll();
-    else if (hit('#stk-reload')) load();
+    else if (hit('[data-screen]')) { view.screen = hit('[data-screen]').dataset.screen; drawMode(); if (view.screen === 'bal' && !pp.ready) loadBal(); }
+    else if (hit('[data-pp-retry]')) loadBal();
+    else if (hit('#stk-reload')) { if (view.screen === 'bal') loadBal(); else load(); }
     else if (act) {
       const id = act.dataset.act;
       if (id === 'add') return manage.add();

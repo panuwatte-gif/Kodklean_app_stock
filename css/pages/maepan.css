@@ -417,6 +417,18 @@
 .pp-card--cook .pp-big b { color: #B4601B; }
 .pp-card--thaw .pp-big b { color: #2F63C9; }
 .pp-big--low b { color: #C0392B; }
+/* การ์ดทำสุกแบบครึ่งวัน: เนื้อ | ขายแน่ (ตัวใหญ่) | ปกติ */
+.pp-half { margin-top: 8px; }
+.pp-half__t { font-size: 13.5px; font-weight: 800; color: #B4601B; padding: 6px 2px 2px; }
+.pp-hrow { display: grid; grid-template-columns: 1fr 96px 70px; align-items: baseline; gap: 8px; padding: 8px 2px; border-top: 1px dashed #E7EAF0; }
+.pp-hrow > span:first-child { font-size: 15px; font-weight: 600; color: #2A3140; min-width: 0; }
+.pp-hrow > b { font-size: 22px; font-weight: 800; color: #B4601B; text-align: right; font-variant-numeric: tabular-nums; }
+.pp-hrow > b small { font-size: 11.5px; font-weight: 600; color: #9AA1AE; }
+.pp-hrow > span:last-child { font-size: 14px; color: #5D6473; text-align: right; font-variant-numeric: tabular-nums; }
+.pp-hrow--head { border-top: 0; padding: 2px; }
+.pp-hrow--head > span, .pp-hrow--head > span:first-child, .pp-hrow--head > span:last-child { font-size: 11.5px; font-weight: 600; color: #7A8292; }
+.pp-hrow--head > span:nth-child(2) { text-align: right; }
+.pp-hrow--dim > span:first-child { color: #7A8292; }
 .pp-grp { margin-top: 10px; padding: 6px 2px 4px; font-size: 12.5px; font-weight: 700; color: #5D6473; }
 .pp-row { display: grid; grid-template-columns: minmax(0, 1.6fr) .8fr .8fr 1fr; gap: 6px; padding: 7px 2px; border-top: 1px solid #F0F2F6; font-size: 13.5px; color: #2A3140; font-variant-numeric: tabular-nums; }
 .pp-row span:not(:first-child) { text-align: right; }

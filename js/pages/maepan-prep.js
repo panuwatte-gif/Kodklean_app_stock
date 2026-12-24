@@ -1,7 +1,7 @@
 // แท็บ "สต๊อก & เตรียม" ของแม่พัน — อ่านอย่างเดียว: สต๊อกคงเหลือทุกรายการ / เนื้อสัตว์ที่ต้องทำสุกเช้านี้ / ของละลายที่ต้องมี / ของใกล้หมด / คงเหลือพอใช้กี่วัน
 // ตัวเลขทั้งหมดมาจากฐาน (ฟังก์ชัน kk_prep_guide) หน้านี้ไม่มีสูตร · ปรับค่า (กี่วัน / กี่ % / กลุ่มที่แสดง) ที่ตาราง kk_prep_guide_config
 // ข้อความทั้งหมดอยู่ที่ config.js (MAEPAN_UI.prep)
-import { getPrepGuide, getStockBalance, todayIso } from '../shared/data.js';
+import { getPrepGuide, getStockBalance, getCookPlan, todayIso } from '../shared/data.js';
 import { MAEPAN_UI as T } from '../shared/config.js';
 import { dayShort, shiftIso, fillText } from '../shared/format.js';
 
@@ -10,15 +10,17 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const kg = v => (Math.round(num(v) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 
-export const prepState = () => ({ rows: [], bal: [], cfg: null, date: null, ready: false, error: false });
+export const prepState = () => ({ rows: [], bal: [], plan: null, cfg: null, date: null, ready: false, error: false });
 
 // โหลดตัวเลขของวันที่เลือก (ฐานคำนวณใหม่ทุกครั้งจากยอดขายก่อนวันนั้น)
 export async function loadPrep(pp, state) {
   pp.error = false;
   try {
-    const [rows, bal] = await Promise.all([getPrepGuide(U().loc, state.date), getStockBalance(U().loc)]);
+    // ตัวเลขทำสุกแบบครึ่งวัน: โหลดไม่ได้ไม่ให้ทั้งหน้าพัง (กลับไปใช้การ์ดทำสุกเดิม)
+    const [rows, bal, plan] = await Promise.all([getPrepGuide(U().loc, state.date), getStockBalance(U().loc), getCookPlan(state.date).catch(() => null)]);
     if (!Array.isArray(rows) || !Array.isArray(bal)) throw new Error('bad');
     pp.rows = rows; pp.bal = bal; pp.date = state.date;
+    pp.plan = plan && plan.ok && Array.isArray(plan.items) ? plan : null;
   } catch { pp.error = true; pp.rows = []; pp.bal = []; }
   pp.ready = true;
 }
@@ -33,6 +35,22 @@ const card = (title, sub, inner, tone) => `
 const bigRows = (list, key) => list.length
   ? list.map(r => `<div class="pp-big"><span>${esc(r.name)}</span><b>${kg(r[key])}</b><em>${esc(r.unit || U().unitKg)}</em></div>`).join('')
   : `<p class="mp-empty">${U().none}</p>`;
+
+// การ์ดทำสุกแบบครึ่งวัน: 2 ตาราง (ครึ่งวันแรก / ครึ่งวันหลัง) · ขายแน่ = วันที่ขายน้อยสุด, ปกติ = เฉลี่ย
+const g0 = v => Math.round(num(v)).toLocaleString('en-US');
+function halfCard(plan) {
+  const X = U();
+  const tbl = (title, a, s) => {
+    const list = plan.items.filter(r => num(r[a]) > 0);
+    return `<div class="pp-half"><div class="pp-half__t">${title}</div>
+      <div class="pp-hrow pp-hrow--head">${X.halfCols.map(c => `<span>${c}</span>`).join('')}</div>
+      ${list.length ? list.map(r => `<div class="pp-hrow${num(r[s]) < 300 ? ' pp-hrow--dim' : ''}"><span>${esc(r.name)}</span><b>${num(r[s]) < 300 ? `<small>${X.halfSkip}</small>` : g0(r[s])}</b><span>${g0(r[a])}</span></div>`).join('') : `<p class="mp-empty">${X.none}</p>`}
+    </div>`;
+  };
+  const n = num(plan.days_used);
+  const foot = `<p class="pp-note${n < 4 ? ' pp-note--warn' : ''}">${n < 4 ? fillText(X.halfFew, { n }) + ' · ' : ''}${fillText(X.halfFoot, { a: dayShort(plan.from), b: dayShort(plan.through), n })}</p>`;
+  return card(fillText(X.halfTitle, { g: esc(plan.group) }), X.halfSub, tbl(X.halfAm, 'am', 'am_sure') + tbl(X.halfPm, 'pm', 'pm_sure') + foot, 'cook');
+}
 
 // ข้อความ "พอใช้" ของ 1 รายการ
 function coverText(r) {
@@ -90,7 +108,7 @@ export function prepBody(pp, state) {
     <div class="pp">
       ${notes.join('')}
       ${card(X.stockTitle, X.stockSub, stockInner)}
-      ${first.closed ? '' : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
+      ${first.closed || (pp.plan && pp.plan.closed) ? '' : pp.plan && pp.plan.items.length ? halfCard(pp.plan) : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
       ${card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw')}
       ${card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low')}
     </div>`;

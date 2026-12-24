@@ -1157,6 +1157,8 @@ export const getStockBalance = loc =>
   dbGet(`kk_view_stock_balance?location=eq.${encodeURIComponent(loc)}&select=count_item_id,name,grp,unit,count_date,count_qty,bought,used,sent_r9,got_r9,sold_waste,balance,negative,never_counted&order=grp,name`);
 // คำแนะนำเตรียมของ + ของพอใช้กี่วัน ของคลังหนึ่ง ณ วันที่เลือก (สูตรอยู่ในฐาน: ฟังก์ชัน kk_prep_guide · ตั้งค่าที่ตาราง kk_prep_guide_config)
 export const getPrepGuide = (loc, date) => dbPost('rpc/kk_prep_guide', { p_location: loc, p_date: date });
+// ทำเนื้อสุกครัวทองหล่อ ครึ่งวันแรก/หลัง ตามกลุ่มวัน (จ–อ / พ–พฤ / ศ / ส) · ชุดเดียวกับแท็บ วิเคราะห์_ทำสุกทองหล่อ ในชีต
+export const getCookPlan = date => dbPost('rpc/kk_cook_plan_tl', { p_date: date });
 // เพิ่มรายการ (กุญแจกันกดซ้ำ idempotency_key ชน = ข้าม ไม่เพิ่มซ้ำ)
 export const addStockEntries = rows => dbInsertIgnore('kk_stock_entry?on_conflict=idempotency_key', rows);
 // ยกเลิกรายการที่กรอกผิด (ไม่ลบ เก็บไว้ดูย้อนหลังได้)

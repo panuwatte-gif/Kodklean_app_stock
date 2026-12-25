@@ -85,7 +85,13 @@ export function mountMaepanPage(root, onGo, startTab = 'income') {
     if (event.target.closest('[data-hist]')) {
       return ({ income: () => incomeHistory(inc, state.date), r9: () => r9History(r9), cost: () => costHistory(cs), stock: () => stockHistory(st, state) })[state.tab]();
     }
-    if (state.tab === 'prep') { if (event.target.closest('[data-pp-retry]')) return reload(); if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; pp.ready = false; draw(); load(); } return; }
+    if (state.tab === 'prep') {
+      if (event.target.closest('[data-pp-retry]')) return reload();
+      const jump = event.target.closest('[data-pp-jump]');
+      if (jump) { const to = root.querySelector('#' + jump.dataset.ppJump); if (to) to.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+      if (await handleDateClick(event, state)) { inc.ready = false; st.ready = false; pp.ready = false; draw(); load(); }
+      return;
+    }
     if (state.tab === 'cost') { costClick(event, ctx); return; }
     if (state.tab === 'stock' && await stockClick(event, ctx)) return;
     if (state.tab !== 'stock' && (state.tab === 'income' ? await incomeClick(event, ctx) : r9Click(event, ctx))) return;

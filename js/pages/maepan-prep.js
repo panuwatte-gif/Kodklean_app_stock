@@ -26,7 +26,7 @@ export async function loadPrep(pp, state) {
 }
 
 const card = (title, sub, inner, tone) => `
-  <div class="r9-card pp-card${tone ? ' pp-card--' + tone : ''}">
+  <div class="r9-card pp-card${tone ? ' pp-card--' + tone : ''}" id="pp-${tone || 'stock'}">
     <div class="r9-card__head"><div class="r9-card__t"><div class="r9-card__title">${title}</div>${sub ? `<div class="r9-card__sub">${sub}</div>` : ''}</div></div>
     ${inner}
   </div>`;
@@ -48,8 +48,10 @@ function halfCard(plan) {
     </div>`;
   };
   const n = num(plan.days_used);
-  const foot = `<p class="pp-note${n < 4 ? ' pp-note--warn' : ''}">${n < 4 ? fillText(X.halfFew, { n }) + ' · ' : ''}${fillText(X.halfFoot, { a: dayShort(plan.from), b: dayShort(plan.through), n })}</p>`;
-  return card(fillText(X.halfTitle, { g: esc(plan.group) }), X.halfSub, tbl(X.halfAm, 'am', 'am_sure') + tbl(X.halfPm, 'pm', 'pm_sure') + foot, 'cook');
+  // คำเตือนข้อมูลน้อยอยู่เหนือตัวเลข (ต้องเห็นก่อนใช้ตัวเลข) · ที่มาของตัวเลขอยู่ท้ายการ์ด
+  const warn = n < 4 ? `<p class="pp-note pp-note--warn">${fillText(X.halfFew, { n })}</p>` : '';
+  const foot = `<p class="pp-note">${fillText(X.halfFoot, { a: dayShort(plan.from), b: dayShort(plan.through), n })}</p>`;
+  return card(fillText(X.halfTitle, { g: esc(plan.group) }), X.halfSub, warn + tbl(X.halfAm, 'am', 'am_sure') + tbl(X.halfPm, 'pm', 'pm_sure') + foot, 'cook');
 }
 
 // ข้อความ "พอใช้" ของ 1 รายการ
@@ -104,11 +106,17 @@ export function prepBody(pp, state) {
     ? `${negN ? `<p class="pp-note pp-note--warn">${fillText(X.negWarn, { n: negN })}</p>` : ''}<div class="pp-row pp-row--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${table}`
     : `<p class="mp-empty">${X.none}</p>`;
 
+  const showCook = !(first.closed || (pp.plan && pp.plan.closed));
+  // ปุ่มกระโดด: การ์ดสต๊อกยาวหลายจอ แตะแล้วเลื่อนไปการ์ดที่ต้องใช้ทันที (ลำดับการ์ดเหมือนเดิม)
+  const chip = (id, label, n, bad) => `<button type="button" class="pp-jump__b${bad ? ' is-bad' : ''}" data-pp-jump="pp-${id}">${label}${n === null ? '' : ` <b>${n}</b>`}</button>`;
+  const jump = `<nav class="pp-jump" aria-label="${X.jumpLabel}">${chip('stock', X.jump.stock, null)}${showCook ? chip('cook', X.jump.cook, null) : ''}${chip('thaw', X.jump.thaw, thaw.length)}${chip('low', X.jump.low, low.length, low.length > 0)}</nav>`;
+
   return `
     <div class="pp">
+      ${jump}
       ${notes.join('')}
       ${card(X.stockTitle, X.stockSub, stockInner)}
-      ${first.closed || (pp.plan && pp.plan.closed) ? '' : pp.plan && pp.plan.items.length ? halfCard(pp.plan) : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
+      ${!showCook ? '' : pp.plan && pp.plan.items.length ? halfCard(pp.plan) : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
       ${card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw')}
       ${card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low')}
     </div>`;

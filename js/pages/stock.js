@@ -9,10 +9,11 @@ import { isMine } from '../shared/assign.js';
 import { whoHtml, tabsHtml, sumHtml, progressHtml, formulaHtml, filtersHtml, itemActionsHtml, catsHtml } from './stock-list.js';
 import { photoOf, qtyHtml, resultHtml, isBothPlaces, isBadSplit, groupsHtml } from './stock-rows.js';
 import { itemActions } from './stock-form.js';
-import { prepState, loadPrep, prepBody } from './maepan-prep.js';   // หน้าจอคงเหลือชุดเดียวกับแท็บสต๊อกของแม่พัน
+import { STOCK_HUB_UI } from '../shared/config.js';
+import { createHub, hubTabsHtml, hubScreens } from './stock-hub.js';   // แท็บเสริม: ทำวันนี้ / คงเหลือ / ของเข้า-ออก / ข้อมูล / รายงาน / สมมติฐาน
 
 // สิ่งที่ผู้ใช้เลือกอยู่บนหน้านี้ (ไม่แชร์ข้ามหน้า)
-const view = { screen: 'bal', tab: 'kitchen', grp: 'all', q: '', mine: true, left: false, mode: null, closed: {} };
+const view = { screen: STOCK_HUB_UI.start, tab: 'kitchen', grp: 'all', q: '', mine: true, left: false, mode: null, closed: {} };
 
 // เอาโครงหน้าที่โหลดมาแล้ว มาเติมรายการที่ต้องนับจากฐานข้อมูล
 export async function mountStockPage(root) {
@@ -32,17 +33,21 @@ export async function mountStockPage(root) {
   box('#stk-empty').hidden = false;
   box('#stk-formula').innerHTML = formulaHtml();
 
-  // โหมดคงเหลือตอนนี้ (อ่านอย่างเดียว ไม่ต้องมีใครกรอกวันนั้นก็เห็น) — เปิดหน้ามาเจอโหมดนี้ก่อน
-  const pp = prepState(), balDay = { date };
-  const drawBal = () => { box('#stk-bal').innerHTML = view.screen === 'bal' ? prepBody(pp, balDay) : ''; };
-  const loadBal = async () => { pp.ready = false; drawBal(); await loadPrep(pp, balDay); drawBal(); };
+  // แท็บบนสุดของหน้าสต๊อก: "นับ" = หน้ากรอกเดิมด้านล่าง · แท็บอื่นวาดในกล่อง #stk-bal โดย stock-hub.js
+  if (!hubScreens().some(x => x.id === view.screen)) view.screen = STOCK_HUB_UI.start;
+  const isPanel = () => view.screen !== 'count';
+  const drawBal = () => { box('#stk-bal').innerHTML = isPanel() ? hub.body(view.screen) : ''; };
+  const hub = createHub(root, () => drawBal());
   const drawMode = () => {
-    (root.querySelector('.stk') || root).classList.toggle('is-bal', view.screen === 'bal');
-    box('#stk-mode').innerHTML = T.screens.map(m => `<button class="stk-mode__b${m.id === view.screen ? ' is-on' : ''}" type="button" data-screen="${m.id}">${m.label}</button>`).join('');
+    (root.querySelector('.stk') || root).classList.toggle('is-bal', isPanel());
+    box('#stk-mode').innerHTML = hubTabsHtml(view.screen);
+    const on = box('#stk-mode .is-on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
     drawBal();
   };
+  const openScreen = id => { view.screen = id; drawMode(); if (isPanel()) hub.open(id); };
+  // โหลดแท็บแรกให้เสร็จก่อน แล้วค่อยโหลดข้อมูลหน้านับ (ยิงพร้อมกันฐานจะตัดคำถามที่เกิน 3 วินาที)
   drawMode();
-  loadBal();
+  const firstOpen = isPanel() ? hub.open(view.screen) : Promise.resolve();
 
   // รายการนี้เป็นงานของฉันไหม — ดูจากหน้าแบ่งงานก่อน (ยังไม่เคยแบ่ง = ใช้ตารางหน้าที่เดิม)
   const mineOf = item => isMine(assigns, 'count', item, staffCode(),
@@ -108,6 +113,7 @@ export async function mountStockPage(root) {
       box('#stk-empty').hidden = false;
     }
   };
+  await firstOpen;
   await load();
 
   // เปลี่ยนรูปสินค้าของรายการหนึ่ง (บันทึกลงช่อง photo ของ kk_count_item — ทุกเครื่องเห็นรูปเดียวกัน)
@@ -163,8 +169,11 @@ export async function mountStockPage(root) {
     else if (mode === 'delete') manage.remove(id);
   };
 
-  root.addEventListener('click', event => {
+  root.addEventListener('click', async event => {
     const hit = sel => event.target.closest(sel);
+    if (hit('[data-screen]')) return openScreen(hit('[data-screen]').dataset.screen);
+    if (hit('#stk-reload')) return isPanel() ? hub.open(view.screen) : load();
+    if (isPanel()) { const next = await hub.click(event, view.screen); if (typeof next === 'string' && hub.has(next)) openScreen(next); return; }
     const row = hit('.stk-row[data-id]');
     const tab = hit('[data-tab]'), grp = hit('[data-grp]'), group = hit('[data-group]');
     const filter = hit('[data-filter]'), act = hit('[data-act]'), move = hit('[data-move]');
@@ -172,9 +181,6 @@ export async function mountStockPage(root) {
     if (move) manage.move(row.dataset.id, move.dataset.move === 'up' ? -1 : 1);
     else if (hit('[data-photo]') && !view.mode) changePhoto(hit('[data-photo]').dataset.photo);
     else if (hit('#stk-save')) saveAll();
-    else if (hit('[data-screen]')) { view.screen = hit('[data-screen]').dataset.screen; drawMode(); if (view.screen === 'bal' && !pp.ready) loadBal(); }
-    else if (hit('[data-pp-retry]')) loadBal();
-    else if (hit('#stk-reload')) { if (view.screen === 'bal') loadBal(); else load(); }
     else if (act) {
       const id = act.dataset.act;
       if (id === 'add') return manage.add();
@@ -196,6 +202,7 @@ export async function mountStockPage(root) {
 
   // กรอกตัวเลข: เก็บไว้ในตัวร่างก่อน (ช่องว่าง = ยังไม่ได้นับ ห้ามแปลงเป็น 0)
   root.addEventListener('input', event => {
+    if (isPanel()) { hub.input(event, view.screen); return; }
     const field = event.target.closest('[data-f]');
     if (!field) return;
     const id = field.dataset.id;

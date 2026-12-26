@@ -60,7 +60,9 @@ function coverText(r) {
   return { t: fillText(U().days, { n: num(r.cover_days) >= 99 ? '99+' : kg(r.cover_days) }), c: '' };
 }
 
-export function prepBody(pp, state) {
+// only = ส่วนที่จะโชว์ (ไม่ส่ง = ทุกส่วน): 'stock' คงเหลือ · 'half' ผัดสำเร็จครึ่งวัน · 'cook' ทำสุก · 'thaw' เอาออกมาละลาย · 'low' ใกล้หมด
+export function prepBody(pp, state, only) {
+  const show = k => !only || only.includes(k);
   const X = U();
   if (pp.error) return `<p class="mp-empty">${X.loadError}</p><p class="mp-empty"><button type="button" class="st-chip" data-pp-retry="1">ลองใหม่</button></p>`;
   if (!pp.ready || pp.date !== state.date) return `<p class="mp-empty">${X.loading}</p>`;
@@ -104,12 +106,15 @@ export function prepBody(pp, state) {
     ? `${negN ? `<p class="pp-note pp-note--warn">${fillText(X.negWarn, { n: negN })}</p>` : ''}<div class="pp-row pp-row--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${table}`
     : `<p class="mp-empty">${X.none}</p>`;
 
+  const planOk = !(first.closed || (pp.plan && pp.plan.closed));
+  const half = planOk && pp.plan && pp.plan.items.length ? halfCard(pp.plan) : '';
+  const cookCard = planOk ? card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook') : '';
   return `
     <div class="pp">
       ${notes.join('')}
-      ${card(X.stockTitle, X.stockSub, stockInner)}
-      ${first.closed || (pp.plan && pp.plan.closed) ? '' : pp.plan && pp.plan.items.length ? halfCard(pp.plan) : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
-      ${card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw')}
-      ${card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low')}
+      ${show('stock') ? card(X.stockTitle, X.stockSub, stockInner) : ''}
+      ${only ? (show('half') ? half : '') + (show('cook') ? cookCard : '') : (half || cookCard)}
+      ${show('thaw') ? card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw') : ''}
+      ${show('low') ? card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low') : ''}
     </div>`;
 }

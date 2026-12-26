@@ -1165,3 +1165,13 @@ export const addStockEntries = rows => dbInsertIgnore('kk_stock_entry?on_conflic
 export const voidStockEntry = (id, by) =>
   dbPatch(`kk_stock_entry?id=eq.${Number(id)}&is_current=is.true`, { is_current: false, note: `ยกเลิกโดย ${by || '-'}` });
 
+
+// ---------- หน้าสต๊อกรวม ----------
+// ของเข้าจากบิลซื้อ (ระบบใส่ให้เอง) ตั้งแต่วันที่กำหนด
+export const getBillIns = from => dbPost('rpc/kk_stock_bill_in', { p_from: from });
+// ข้อมูลกราฟ / รายงานเดือน / สมมติฐานที่เจ้าของกรอก
+export const getHubData = branch => dbPost('rpc/kk_hub_data', { p_branch: branch });
+export const getHubReport = (month, branch) => dbPost('rpc/kk_hub_report', { p_month: month, p_branch: branch });
+export const getHubGaps = (month, branch) => dbPost('rpc/kk_hub_income_gaps', { p_month: month, p_branch: branch });
+export const getHubAssume = () => dbPost('rpc/kk_hub_assume_list', {});
+export const saveHubAssume = (rows, by) => dbPost('rpc/kk_hub_assume_save', { p_rows: rows, p_by: by });

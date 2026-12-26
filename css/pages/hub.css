@@ -1,0 +1,111 @@
+/* หน้าสต๊อกรวม: แท็บบนสุด + แท็บข้อมูล / รายงาน / สมมติฐาน / ของเข้า-ออก (ใช้เฉพาะในหน้าสต๊อก .stk)
+   สี: เขียวหลักของหน้าสต๊อก #1E7A3C · พื้นครีมของแอป · เหลืองอำพัน = เตือน · แดง = ติดลบ */
+.stk { --hub-go: #1E7A3C; --hub-ink: #2A3140; --hub-mute: #6B7280; --hub-line: #E7EAF0; --hub-warn: #8A5A12; --hub-bad: #C2413B; }
+
+/* แท็บบนสุด: เลื่อนซ้าย-ขวาได้เมื่อแท็บเยอะ */
+.stk .stk-mode { display: flex; grid-template-columns: none; gap: 4px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.stk .stk-mode::-webkit-scrollbar { display: none; }
+.stk .stk-mode__b { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; white-space: nowrap; scroll-snap-align: center; }
+.stk .stk-mode__b:focus-visible, .stk .hub-month__b:focus-visible, .stk .hub-in input:focus-visible { outline: 2px solid var(--hub-go); outline-offset: 2px; }
+
+.stk .stk-bal { display: grid; gap: 12px; padding-bottom: 28px; }
+.stk .stk-bal .st-chip.is-on { background: var(--hub-go); border-color: var(--hub-go); }
+.stk .stk-bal .st-chip { min-height: 40px; }
+.hub-branch { margin: 0; }
+.hub-card { padding: 14px 14px 12px; }
+.hub-foot { margin: 8px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--hub-mute); }
+.hub-sep { margin: 6px 2px 0; font-size: 13px; font-weight: 700; color: var(--hub-mute); }
+.hub-foot2 { display: flex; align-items: center; gap: 10px; }
+.hub-foot2 .hub-save { flex: 1; }
+.stk .hub-save { position: static; width: 100%; margin: 4px 0 0; }
+.stk .hub-save:disabled { opacity: .5; }
+
+/* บรรทัด ชื่อ : ตัวเลข */
+.hub-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 2px; border-top: 1px dashed var(--hub-line); font-size: 14.5px; line-height: 1.5; color: var(--hub-ink); }
+.hub-line small { font-size: 12px; color: var(--hub-mute); }
+.hub-line b { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-line.is-sum { border-top: 1.5px solid var(--hub-ink); font-weight: 700; }
+.hub-line.is-sum b { font-size: 17px; }
+.hub-miss { font-style: normal; font-weight: 600; color: var(--hub-warn); background: #FDF3E2; border-radius: 8px; padding: 2px 8px; }
+
+/* กำไร: ตัวเลขนำของแท็บรายงาน */
+.hub-profit { display: grid; gap: 2px; padding: 2px 2px 12px; }
+.hub-card .pp-note { margin-top: 8px; line-height: 1.6; }
+.hub-profit span { font-size: 13px; font-weight: 600; color: var(--hub-mute); }
+.hub-profit b { font-size: 34px; line-height: 1.2; font-weight: 800; color: var(--hub-go); font-variant-numeric: tabular-nums; }
+.hub-profit.is-neg b { color: var(--hub-bad); }
+.hub-profit em { font-style: normal; font-size: 13px; color: var(--hub-mute); }
+
+/* เลือกเดือน */
+.hub-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hub-month b { font-size: 16px; color: var(--hub-ink); }
+.hub-month__b { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(0,0,0,.12); background: #fff; font: inherit; font-size: 22px; line-height: 1; color: var(--hub-ink); cursor: pointer; }
+.hub-month__b:disabled { opacity: .35; cursor: default; }
+
+/* ตารางรายได้รายร้าน */
+.hub-store { display: grid; grid-template-columns: 1fr 88px 88px; align-items: center; gap: 8px; padding: 10px 2px; border-top: 1px dashed var(--hub-line); font-size: 14.5px; color: var(--hub-ink); }
+.hub-store > span { display: grid; grid-template-columns: 10px 1fr; column-gap: 8px; align-items: center; min-width: 0; font-weight: 600; }
+.hub-store i { width: 10px; height: 10px; border-radius: 3px; }
+.hub-store small { grid-column: 2; font-size: 12px; font-weight: 500; color: var(--hub-mute); }
+.hub-store b { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.hub-store--head { border-top: 0; padding: 0 2px 4px; font-size: 12px; color: var(--hub-mute); }
+.hub-store--head span { display: block; font-weight: 600; }
+.hub-store--head span + span { text-align: right; }
+.hub-store--sum { border-top: 1.5px solid var(--hub-ink); }
+.hub-store--sum > span { display: block; font-weight: 700; }
+
+/* ภาษี 2 วิธีเทียบกัน */
+.hub-taxes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.hub-tax { border: 1.5px solid var(--hub-line); border-radius: 14px; padding: 10px 10px 6px; }
+.hub-tax.is-on { border-color: var(--hub-go); background: #F3FAF5; }
+.hub-tax__t { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--hub-ink); padding-bottom: 4px; }
+.hub-tax__t em { font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--hub-go); border-radius: 999px; padding: 2px 8px; }
+.hub-tax .hub-line { font-size: 12.5px; padding: 6px 0; }
+.hub-tax .hub-line.is-sum b { font-size: 16px; }
+
+/* ช่องกรอกสมมติฐาน */
+.hub-in { display: grid; grid-template-columns: 1fr 118px auto; align-items: center; gap: 8px; padding: 10px 2px; border-top: 1px dashed var(--hub-line); }
+.hub-in span { font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--hub-ink); min-width: 0; }
+.hub-in small { display: block; font-size: 12px; font-weight: 500; color: var(--hub-mute); }
+.hub-in input { width: 100%; min-height: 44px; border: 1px solid rgba(0,0,0,.16); border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 16px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; background: #fff; color: var(--hub-ink); }
+.hub-in input::placeholder { font-weight: 500; font-size: 13px; color: #9AA1AE; }
+.hub-in em { font-style: normal; font-size: 12px; color: var(--hub-mute); white-space: nowrap; }
+
+/* ของเข้าจากบิล */
+.hub-bill { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 2px; border-top: 1px dashed var(--hub-line); }
+.hub-bill span { min-width: 0; display: grid; }
+.hub-bill b { font-size: 14.5px; color: var(--hub-ink); }
+.hub-bill small { font-size: 12px; color: var(--hub-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-bill em { font-style: normal; font-weight: 800; font-size: 15px; color: var(--hub-go); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* กราฟแท่ง */
+.hub-kpi { display: flex; gap: 22px; padding-bottom: 8px; }
+.hub-kpi span { display: grid; font-size: 12px; color: var(--hub-mute); }
+.hub-kpi b { font-size: 22px; font-weight: 800; color: var(--hub-ink); font-variant-numeric: tabular-nums; }
+.hub-bars { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 6px; }
+.hub-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.hub-bar__stack { width: 100%; flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; border-radius: 4px 4px 0 0; overflow: hidden; }
+.hub-bar__stack i { display: block; width: 100%; background: #B8CDBD; }
+.hub-bar em { font-style: normal; height: 16px; font-size: 11px; line-height: 16px; color: var(--hub-mute); font-variant-numeric: tabular-nums; }
+.hub-bar b { font-size: 11.5px; font-weight: 700; color: var(--hub-ink); height: 16px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.hub-bars--hours { gap: 5px; height: 140px; }
+.hub-bars--hours .hub-bar.is-peak .hub-bar__stack i { background: var(--hub-go); }
+.hub-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 8px; font-size: 12.5px; color: var(--hub-mute); }
+.hub-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.hub-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.hub-legend b { color: var(--hub-ink); font-variant-numeric: tabular-nums; }
+
+/* อันดับ: ชื่อ + ตัวเลข + แถบยาวตามสัดส่วน */
+.hub-rank { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 2px 11px; border-top: 1px dashed var(--hub-line); }
+.hub-rank span { font-size: 14px; line-height: 1.5; color: var(--hub-ink); min-width: 0; }
+.hub-rank b { font-size: 16px; font-weight: 800; color: var(--hub-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-rank small { font-size: 12px; font-weight: 500; color: var(--hub-mute); }
+.hub-rank i { position: absolute; left: 2px; bottom: 4px; height: 3px; border-radius: 2px; background: var(--hub-go); opacity: .55; }
+
+@media (prefers-reduced-motion: reduce) { .stk .stk-mode { scroll-behavior: auto; } }
+
+/* หัวการ์ดในหน้าสต๊อก: ใช้สีเขียวของหน้านี้ และตัวรองอ่านได้บนมือถือ */
+.stk .stk-bal .r9-card { border-color: #E3EBDD; }
+.stk .stk-bal .r9-card__title { color: #125B2A; }
+.stk .stk-bal .r9-card__sub { font-size: 12.5px; line-height: 1.6; color: var(--hub-mute); }
+.hub-bar em, .hub-bar b { font-size: 12px; }

@@ -260,8 +260,8 @@ export async function confirmSheet({ title, text = '', okLabel = 'ตกลง',
 }
 
 // แผงให้เลือก 1 อย่างจากรายการ (options = [{ value, label, image }])
-// search = ข้อความในช่องค้นหา (ว่าง = ไม่มีช่องค้นหา)
-export function pickerSheet({ title, options, search = '' }) {
+// search = ข้อความในช่องค้นหา (ว่าง = ไม่มีช่องค้นหา) · extra = ปุ่มเพิ่มท้ายแผง { value, label } (ค้นหาแล้วไม่หาย)
+export function pickerSheet({ title, options, search = '', extra = null }) {
   const rows = options.map(o => `
     <button class="ask__row" type="button" data-pick="${o.value}">
       ${o.image ? `<img src="${o.image}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}<span>${o.label}</span>
@@ -270,7 +270,7 @@ export function pickerSheet({ title, options, search = '' }) {
     <div class="ask__title">${title}</div>
     ${search ? `<input class="ask__search" type="search" placeholder="${search}" data-sheet-search="1">` : ''}
     <div class="ask__rows">${rows}</div>
-    <div class="ask__go"><button class="ask__btn ask__btn--off" type="button" data-pick="">ปิด</button></div>`);
+    <div class="ask__go"><button class="ask__btn ask__btn--off" type="button" data-pick="">ปิด</button>${extra ? `<button class="ask__btn" type="button" data-pick="${extra.value}">${extra.label}</button>` : ''}</div>`);
 }
 
 // แผงเลือกหลายคน/หลายอย่างพร้อมกัน — คืนรายการที่ติ๊กไว้ (null = กดปิด/ยกเลิก)

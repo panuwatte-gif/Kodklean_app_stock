@@ -1,8 +1,18 @@
 // แท็บซื้อของเข้าร้าน — วาดแถบวันที่ การ์ดแต่ละร้าน (รายการ · ราคา · ปริมาณ · รวม + ยอดรวมกรอกเอง) ยอดรวมทุกร้าน และปุ่มบันทึก
 import { R9_BUY_UI as T } from '../shared/config.js';
 import { glyph, dateBarHtml, dateBandHtml } from '../shared/ui.js';
-import { moneyFine, dayLongTh } from '../shared/format.js';
-import { buyRow, buyShopTotal } from '../shared/calc.js';
+import { moneyFine, dayLongTh, escHtml } from '../shared/format.js';
+import { buyRow, buyShopTotal, buySum } from '../shared/calc.js';
+
+// ตัวเลขบนการ์ดหัวหน้า (ยอดซื้อวันที่เลือก · เดือนนี้ · ตั้งแต่ต้นปี · ทุกวัน)
+export function buyKpisOf(s, today) {
+  return {
+    buyDay: buySum(s.logs, s.date, s.date), buyDayFoot: dayLongTh(s.date),
+    buyMonth: buySum(s.logs, today.slice(0, 7) + '-01', today), monthFoot: T.foot.month,
+    buyYtd: buySum(s.logs, today.slice(0, 4) + '-01-01', today), ytdFoot: T.foot.ytd,
+    buyAll: buySum(s.logs, '0000-01-01', '9999-12-31'), allFoot: T.foot.all
+  };
+}
 
 // ค่าในช่องกรอก (ว่าง = '')
 const val = v => (v === null || v === undefined ? '' : v);
@@ -12,7 +22,7 @@ function rowHtml(r) {
   const sum = buyRow(r.price, r.qty);
   return `
     <div class="r9-row r9-row--buy r9-item" data-vi="${r.vi}">
-      <span class="r9-buyname"><b title="${r.name}">${r.name}</b><small>${r.unit || ''}</small></span>
+      <span class="r9-buyname"><b title="${escHtml(r.name)}">${escHtml(r.name)}</b><small>${escHtml(r.unit || '')}</small></span>
       <input class="r9-in" type="number" inputmode="decimal" step="any" min="0" placeholder="—" data-bf="price" value="${val(r.price)}">
       <input class="r9-in" type="number" inputmode="decimal" step="any" min="0" placeholder="—" data-bf="qty" value="${val(r.qty)}">
       <span class="r9-item__sum${sum ? '' : ' is-zero'}">${sum ? moneyFine(sum) : '—'}</span>

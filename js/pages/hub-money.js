@@ -80,6 +80,7 @@ export function reportBody(rs) {
     ${d.stores.length > 1 ? `<div class="hub-store hub-store--sum"><span>${X.all}</span><b>${money(p.sales)}</b><b>${money(p.net)}</b></div>` : ''}
     ${line(L.fees, '−' + money(sum(d.stores, s => s.fees)))}${line(L.ads, '−' + money(sum(d.stores, s => s.ads)))}
     ${p.transfer ? line(`${X.transfer} <small>${fillText(X.transferSub, { n: num(tr.n) })}</small>`, '+' + money(p.transfer)) : ''}`;
+  const sk = d.skipped || {};
   const unknown = d.expenses.find(e => String(e.category).includes('ยังไม่รู้รายการ'));
   const billList = cat => {
     const b = rs.bills[cat];
@@ -92,6 +93,8 @@ export function reportBody(rs) {
   const expenses = d.expenses.length ? d.expenses.map(expRow).join('') + line(X.all, money(p.exp), 'is-sum')
       + (rs.branch === 'r9' && trAmt ? `<p class="pp-note">${fillText(X.transferR9, { v: money(trAmt) })}</p>` : '')
       + (rs.branch === 'all' && trAmt ? `<p class="pp-note">${fillText(X.transferAll, { v: money(trAmt) })}</p>` : '')
+      + (num(sk.personal) ? `<p class="pp-note">${fillText(X.skipPersonal, { n: num(sk.personalN), v: money(sk.personal) })}</p>` : '')
+      + (num(sk.owner) ? `<p class="pp-note">${fillText(X.skipOwner, { n: num(sk.ownerN), v: money(sk.owner) })}</p>` : '')
       + `<p class="hub-foot">${X.expHow}</p>` : `<p class="mp-empty">${H.none}</p>`;
   const fixedVal = f => { const x = fixedOf(f);
     if (x.covered) return `<em class="hub-miss hub-miss--ok">${fillText(X.fixedBill, { v: money(f.billPaid) })}</em>`;

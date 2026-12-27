@@ -1172,6 +1172,7 @@ export const getBillIns = from => dbPost('rpc/kk_stock_bill_in', { p_from: from 
 // ข้อมูลกราฟ / รายงานเดือน / สมมติฐานที่เจ้าของกรอก
 export const getHubData = branch => dbPost('rpc/kk_hub_data', { p_branch: branch });
 export const getHubReport = (month, branch) => dbPost('rpc/kk_hub_report', { p_month: month, p_branch: branch });
+export const getHubBills = (month, branch, category) => dbPost('rpc/kk_hub_expense_bills', { p_month: month, p_branch: branch, p_category: category });
 export const getHubGaps = (month, branch) => dbPost('rpc/kk_hub_income_gaps', { p_month: month, p_branch: branch });
 export const getHubAssume = () => dbPost('rpc/kk_hub_assume_list', {});
 export const saveHubAssume = (rows, by) => dbPost('rpc/kk_hub_assume_save', { p_rows: rows, p_by: by });

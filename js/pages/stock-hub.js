@@ -11,7 +11,13 @@ import { dayShort, shiftIso, escHtml } from '../shared/format.js';
 import { prepState, loadPrep, prepBody } from './maepan-prep.js';
 import { stockState, stockBody, loadStock, saveStock, stockHistory, stockClick, stockInput } from './maepan-stock.js';
 import { dataState, loadData, dataBody, hubCard } from './hub-data.js';
-import { reportState, loadReport, reportBody, reportClick, assumeState, loadAssume, assumeBody, assumeInput, assumeSave } from './hub-money.js';
+import { reportState, loadReport, reportBody, reportClick, loadBills, assumeState, loadAssume, assumeBody, assumeInput, assumeSave } from './hub-money.js';
+
+// ไฟล์ตกแต่งของหน้านี้: ถ้าหน้าเว็บที่เครื่องเก็บไว้เป็นรุ่นเก่า (ยังไม่มีบรรทัดเรียกไฟล์นี้) ให้โหลดเอง กันหน้าจอเพี้ยน
+const HUB_CSS = 'css/pages/hub.css';
+if (typeof document !== 'undefined' && !document.querySelector(`link[href*="${HUB_CSS}"]`)) {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = HUB_CSS; document.head.appendChild(l);
+}
 
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const q2 = v => (Math.round(num(v) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -67,7 +73,9 @@ export function createHub(root, redraw) {
       const go = hit('[data-hub-go]'); if (go) return go.dataset.hubGo;
       const br = hit('[data-hub-branch]');
       if (br) { const s = id === 'data' ? ds : rs; if (s.branch !== br.dataset.hubBranch) { s.branch = br.dataset.hubBranch; s.ready = false; redraw(); await reload(id); } return true; }
-      if (id === 'report' && reportClick(event, rs) === 'reload') { rs.ready = false; redraw(); await reload(id); return true; }
+      if (id === 'report') { const act = reportClick(event, rs);
+        if (act === 'reload') { rs.ready = false; redraw(); await reload(id); return true; }
+        if (act === 'cat') { redraw(); if (await loadBills(rs)) redraw(); return true; } }
       if (id === 'assume' && hit('[data-hub-assume-save]')) { if (await assumeSave(as)) { rs.ready = false; await reload(id); } return true; }
       if (id === 'inout') {
         if (hit('[data-hub-io-save]')) { if (await saveStock(st, day)) await reload(id); return true; }

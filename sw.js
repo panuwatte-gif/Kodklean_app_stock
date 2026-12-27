@@ -1,5 +1,5 @@
 /* service worker: ทำให้แอปเปิดจากไอคอนหน้าจอโทรศัพท์ได้ และเปิดได้ตอนเน็ตหลุด */
-const CACHE = 'kk-app-v1';
+const CACHE = 'kk-app-v2';
 
 // ติดตั้ง: เก็บหน้าหลักกับไอคอนไว้ใช้ตอนออฟไลน์
 self.addEventListener('install', (e) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })   // ถามเซิร์ฟเวอร์ทุกครั้งว่ามีรุ่นใหม่ไหม กันหน้าเก่าค้างในเครื่อง
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});

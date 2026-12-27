@@ -339,6 +339,9 @@ export const STOCK_COUNT_UI = {
   // ปุ่มสลับบนสุดของหน้าสต๊อก (คงเหลือ = อ่านอย่างเดียว · นับ = หน้ากรอกเดิม)
   screens: [{ id: 'bal', label: 'คงเหลือตอนนี้' }, { id: 'count', label: 'กรอกนับสต๊อก' }],   // (เดิม) แท็บจริงอยู่ที่ STOCK_HUB_UI.screens
   title: 'นับสต๊อก',
+  heroLeft: 'เหลืออีก {n} รายการ', heroDone: 'นับครบแล้ว', heroNone: 'ไม่มีรายการในมุมนี้', cols: ['รายการ', 'นับได้', 'สถานะ'], manage: 'จัดการรายการ', manageOff: 'ปิดการจัดการ', saveN: 'บันทึก {n} รายการ', saveNone: 'กรอกตัวเลขก่อนบันทึก', moveUp: 'เลื่อนขึ้น', moveDown: 'เลื่อนลง',
+  mineShort: 'งานฉัน', leftShort: 'ยังไม่นับ',
+  help: 'กรอกเท่าที่นับได้ ช่องว่าง = ยังไม่ได้นับ · ของที่เก็บสองที่ ให้กรอกสต๊อกรวมกับครัวกลาง แล้วระบบคิดคอนโดให้ (คอนโด = สต๊อกรวม − ครัวกลาง) · แตะรูปเพื่อเปลี่ยนรูปสินค้า',
   sumHead: 'ผลนับสต๊อกวันนี้',
   cellAll: 'ต้องนับ',
   cellDone: 'นับแล้ว',
@@ -353,6 +356,7 @@ export const STOCK_COUNT_UI = {
   counted: 'นับแล้ว',
   notCounted: 'ยังไม่นับ',
   edited: 'รอบันทึก',
+  fixIt: 'แก้ก่อน',
   save: 'บันทึกทั้งหมด',
   saving: 'กำลังบันทึก...',
   saved: 'บันทึกผลนับแล้ว {n} รายการ',
@@ -2739,22 +2743,54 @@ export const FOOD_COST_UI = {
 // เพิ่ม/ซ่อน/เรียงแท็บ = แก้ screens · admin: true = เห็นเฉพาะเจ้าของ (ตัวเลขเงิน)
 // ตัวเลขทุกแท็บมาจากฐานข้อมูล หน้านี้ไม่มีสูตรสต๊อก (สูตรกำไร/ภาษีอยู่ที่ pages/hub-money.js)
 export const STOCK_HUB_UI = {
+  // main: true = ปุ่มใหญ่มีรูปแถวบน (งานทุกวัน) · ที่เหลืออยู่แถวล่าง
   screens: [
-    { id: 'today', label: 'ทำวันนี้', glyph: 'clock' },
-    { id: 'bal', label: 'คงเหลือ', glyph: 'file' },
-    { id: 'count', label: 'นับ', glyph: 'check' },
-    { id: 'inout', label: 'ของเข้า-ออก', glyph: 'cart' },
-    { id: 'data', label: 'ข้อมูล', glyph: 'chart' },
+    { id: 'today', label: 'ทำวันนี้', glyph: 'clock', main: true, art: 'assets/prep/ic3d-prep.webp' },
+    { id: 'bal', label: 'คงเหลือ', glyph: 'file', main: true, art: 'assets/prep/ic3d-left.webp' },
+    { id: 'count', label: 'นับ', glyph: 'check', main: true, art: 'assets/prep/ic3d-history.webp' },
+    { id: 'inout', label: 'ของเข้า-ออก', glyph: 'cart', main: true, art: 'assets/prep/ic3d-extra.webp' },
+    { id: 'data', label: 'ข้อมูล', glyph: 'chart', art: 'assets/prep/ic3d-forecast.webp' },
     { id: 'report', label: 'รายงาน', glyph: 'coin', admin: true },
     { id: 'assume', label: 'สมมติฐาน', glyph: 'pencil', admin: true }
   ],
+  // น้องไก่/รูปบนหัวของแต่ละแท็บ
+  arts: { today: 'assets/mascot/scale.webp', bal: 'assets/r9/chick-clipboard.webp', count: 'assets/r9/chick-clipboard.webp', inout: 'assets/r9/chick-box.webp', data: 'assets/r9/chick-chart.webp', report: 'assets/r9/chick-calendar.webp', assume: 'assets/prep/mascot-thumbs.webp', closed: 'assets/mascot/sleep.webp', loss: 'assets/r9/icon-report.webp' },
+  howTo: 'วิธีอ่านตาราง', baht: 'บาท', all: 'ทั้งหมด', items: '{n} รายการ', back: 'กลับหน้าหลัก', reload: 'โหลดใหม่',
+  search: 'ค้นหารายการ เช่น อกไก่', noMatch: 'ไม่พบรายการที่ค้นหา', clearSearch: 'ล้างคำค้นและดูทั้งหมด',
   start: 'today',
   branches: [{ id: 'tl', label: 'ทองหล่อ' }, { id: 'r9', label: 'พระราม9' }, { id: 'all', label: 'รวมทั้งกิจการ' }],
   storeShort: [{ match: 'ลูกสาว', label: 'ลูกสาวทำเอง', color: '#E08A2E' }, { match: 'เทรนเนอร์', label: 'เทรนเนอร์', color: '#4C8FD8' }, { match: 'พระราม', label: 'กะเพรา พระราม9', color: '#7A9B3F' }, { match: 'กะเพรา', label: 'กะเพรา ทองหล่อ', color: '#1E7A3C' }],
   loading: 'กำลังโหลด…', error: 'โหลดไม่ได้ ลองใหม่อีกครั้ง', retry: 'ลองใหม่', none: 'ยังไม่มีข้อมูล',
-  today: { empty: 'วันนี้ร้านปิด หรือยังไม่มีข้อมูลพอคำนวณ' },
+  today: {
+    empty: 'วันนี้ร้านปิด หรือยังไม่มีข้อมูลพอคำนวณ',
+    heroTitle: 'ทำไว้ก่อน · วัน{g}', heroUnit: 'กก. จากเนื้อ {n} อย่าง', heroNone: 'ช่วงนี้ไม่ต้องทำไว้ก่อน', heroNoneSub: 'ทุกอย่างทำตามออเดอร์ที่เข้า', heroThaw: 'ของละลายที่ต้องมีวันนี้', heroClosed: 'วันนี้ร้านปิด',
+    halves: [{ id: 'am', label: 'ครึ่งวันแรก', sub: 'ก่อน 13:00' }, { id: 'pm', label: 'ครึ่งวันหลัง', sub: '13:00 ถึงปิดร้าน' }],
+    switchHour: 13, skipBelow: 300,   // ขายแน่ไม่ถึงกี่กรัม = ไม่ต้องทำไว้ก่อน (เกณฑ์เดียวกับหน้าแม่พัน)
+    planTitle: 'เนื้อที่ต้องทำให้สุกไว้ก่อน', planCols: ['เนื้อ', 'รอบแรก', 'เพิ่มได้ถึง'], planUnit: 'กรัม', orderGroup: 'ไม่ต้องทำไว้ ทำตามออเดอร์',
+    planHelp: 'รอบแรก = ปริมาณที่ขายแน่ ทำเท่านี้ก่อน · เพิ่มได้ถึง = ปริมาณที่ขายปกติ ค่อยๆ ทำเพิ่มตามออเดอร์ที่เข้า · เป็นกรัมเนื้อเปล่า รวมที่ลูกค้าสั่งเพิ่มแล้ว · ขายแน่ไม่ถึง 300 กรัม ไม่ต้องทำไว้ก่อน',
+    dayTitle: 'เนื้อสัตว์ทั้งวัน', dayCols: ['เนื้อ', 'ทำสุกไว้ก่อน', 'ของละลาย'], dayUnit: 'กก.',
+    dayHelp: 'ทำสุกไว้ก่อน = เนื้อเปล่า ยังไม่ใส่ซอส หมดแล้วทำเพิ่มจากของละลาย · ของละลาย = ในตู้เย็นต้องมีเท่านี้ พอใช้ {n} วันเปิดร้าน ให้นับที่มีอยู่แล้วเอาออกจากช่องแข็งมาเติมให้ครบ',
+    lowTitle: 'ใกล้หมด {n} อย่าง', lowGo: 'ดูของใกล้หมด',
+    // ชื่อในแผนทำสุกเป็นชื่อเรียกหน้าเตา ไม่ตรงกับรายการสต๊อก จึงจับคู่รูปไว้ที่นี่
+    planPhotos: [['ไก่สับ', 'assets/prep/meat-chicken-mince.webp'], ['แซลมอน', 'assets/prep/meat-salmon.webp'], ['กุ้ง', 'assets/prep/meat-shrimp-mid.webp'], ['สันใน', 'assets/prep/meat-chicken-tender.webp'], ['อกไก่', 'assets/prep/meat-chicken-breast.webp'], ['หมูสับ', 'assets/food/pork-mince.webp'], ['หมู', 'assets/prep/meat-pork-slice.webp'], ['เนื้อเต๋า', 'assets/food/beef-steak.webp'], ['เนื้อ', 'assets/prep/meat-beef-mince.webp'], ['เป็ด', 'assets/prep/meat-duck-mince.webp']],
+    planPhoto: 'assets/r9/meat-mix.webp'
+  },
+  bal: {
+    locs: [{ id: 'thonglor', label: 'คลังทองหล่อ' }, { id: 'rama9', label: 'คลังพระราม 9' }],
+    stats: { low: 'ใกล้หมด', neg: 'ติดลบ', never: 'ยังไม่เคยนับ', all: 'ทั้งหมด' },
+    heroOk: 'ของพอใช้ทุกอย่าง', heroLow: 'ต้องสั่งหรือทำเพิ่ม {n} อย่าง', heroNeg: 'ตัวเลขไม่ตรงของจริง {n} อย่าง', heroOkSub: 'ไม่มีรายการที่พอใช้ไม่ถึง {n} วัน', heroLowSub: 'พอใช้ไม่ถึง {n} วัน', heroNegSub: 'ติดลบ ให้นับรายการนั้นใหม่',
+    cols: ['รายการ', 'คงเหลือ', 'พอใช้'], colsR9: ['รายการ', 'คงเหลือ', 'นับล่าสุด'], counted: 'นับ {d}', days: '{n} วัน', noUse: 'ไม่มีขาย', never: 'ยังไม่นับ', neg: 'นับใหม่',
+    more: 'ดูที่มาของตัวเลข', eq: { count: 'นับจริง {d}', bought: 'ซื้อเข้า', got: 'รับจากครัวกลาง', used: 'ใช้ตามออเดอร์', sent: 'ส่งพระราม 9', out: 'ขายแยก/ทิ้ง', sum: 'คงเหลือ' },
+    help: 'คงเหลือ = นับจริงล่าสุด + ของเข้า − ขายใน Grab − ส่งพระราม 9 − ขายแยก/ทิ้ง ระบบคิดให้เอง · พอใช้ = คงเหลือหารด้วยที่ใช้ต่อวัน · แตะแถวเพื่อดูที่มาของตัวเลข',
+    none: 'ไม่มีรายการในกลุ่มนี้'
+  },
   inout: {
     save: 'บันทึก', hist: 'ประวัติ 14 วัน',
+    panes: { form: 'กรอกเอง', bills: 'จากบิล', need: 'ต้องกรอกเพิ่ม' },
+    heroTitle: 'ของเข้าจากบิล 14 วัน', heroUnit: 'รายการ', heroSub: 'ระบบใส่ให้แล้ว ไม่ต้องกรอกซ้ำ', heroNone: 'ยังไม่มีบิลเข้าใน 14 วันนี้',
+    kindArt: { buy: { glyph: 'cart', color: '#1E7A3C', tint: '#E7F4E9' }, sell: { glyph: 'coin', color: '#2F63C9', tint: '#EAF2FD' }, waste: { glyph: 'trash', color: '#B5362D', tint: '#FDEBEA' }, count: { glyph: 'check', color: '#8A5510', tint: '#FDF0D8' } },
+    formCols: ['รายการ', 'จำนวน'], billCols: ['รายการ', 'เข้าสต๊อก'], needCols: ['รายการ', 'ในบิล'], entryCols: ['รายการ', 'จำนวน', ''], bal: 'เหลือ {q}', never: 'ยังไม่เคยนับ',
+    dupNote: 'มีบิลแล้ว ไม่ต้องกรอกซ้ำ', dupGo: 'ดูบิล', saveN: 'บันทึก {n} รายการ', saveNone: 'กรอกจำนวนก่อนบันทึก', entryTitle: 'กรอกไว้แล้ววันนี้', needNone: 'ไม่มีบิลที่ต้องกรอกเพิ่ม',
     autoTitle: 'ของเข้าจากบิลซื้อ (ระบบใส่ให้เอง)', autoSub: 'จากบิลที่สั่งซื้อ 14 วันล่าสุด ไม่ต้องกรอกซ้ำ',
     autoNone: 'ยังไม่มีบิลที่จับคู่กับรายการสต๊อกใน 14 วันนี้',
     needTitle: 'บิลที่ระบบยังแปลงหน่วยไม่ได้', needSub: 'ซื้อเป็นลัง/แพ็ค แต่สต๊อกนับอีกหน่วย ต้องกรอกเองด้านบน หรือแจ้งให้ตั้งตัวคูณ',
@@ -2765,9 +2801,13 @@ export const STOCK_HUB_UI = {
     hoursTitle: 'ออเดอร์ต่อชั่วโมง', hoursSub: 'เฉลี่ยต่อวัน จาก {n} วันล่าสุด',
     menusTitle: 'เมนูขายดี 14 วัน', menusSub: 'จำนวนจาน (ไม่นับออเดอร์ของเจ้าของ/เพื่อน/พนักงาน)',
     useTitle: 'วัตถุดิบที่ใช้มากสุด 14 วัน', useSub: 'ระบบหักตามออเดอร์',
-    perDay: 'ต่อวัน', total: 'รวม'
+    perDay: 'ต่อวัน', total: 'รวม',
+    heroTitle: 'ยอดขายเฉลี่ยต่อวัน', heroSub: 'รวม {v} บาท จาก {n} วันที่มีข้อมูล', tip: 'แตะแท่งเพื่อดูยอดของวันนั้น', dayTotal: 'รวม {d}',
+    peak: 'ช่วงขายดีสุด {a} น. เฉลี่ย {n} ออเดอร์ต่อชั่วโมง', hourUnit: 'น.', menuCols: ['อันดับ', 'เมนู', 'จาน'], useCols: ['อันดับ', 'วัตถุดิบ', 'ใช้ไป'], more: 'ดูครบ {n} รายการ', less: 'ย่อเหลือ 5 อันดับ', top: 5
   },
   report: {
+    prev: 'เดือนก่อน', next: 'เดือนถัดไป', stmtTitle: 'กำไรมาจากไหน', stmtCols: ['รายการ', 'บาท'], warnTitle: 'ตัวเลขนี้ยังไม่นิ่ง {n} จุด', loss: 'ขาดทุน', dayUnit: 'วัน', bill: 'บิล',
+    expCols: ['หมวด', 'บาท', 'สัดส่วน'], fixedCols: ['รายการ', 'บาท/เดือน'], fixedSum: 'รวมต่อเดือน', taxCols: ['รายการ', 'หักเหมา 60%', 'หักตามจริง'], taxHero: 'ภาษีที่ต้องจ่าย ถ้าใช้วิธีที่ถูกกว่า', taxHow: 'วิธีคิดและข้อมูลที่ใช้',
     incomeTitle: 'รายได้จาก Grab', incomeSub: 'ถึงวันที่ {d} · {n} วันที่มีข้อมูล',
     cols: ['ร้าน', 'ยอดขาย', 'เงินเข้า'], all: 'รวม',
     lines: { sales: 'ยอดขาย', fees: 'ค่าคอมและค่าธรรมเนียม Grab', ads: 'ค่าโฆษณา Grab', net: 'เงินเข้าจริง', orders: 'ออเดอร์' },
@@ -2788,5 +2828,6 @@ export const STOCK_HUB_UI = {
     taxFlat: 'หักเหมา 60%', taxActual: 'หักตามจริง', taxUse: 'ถูกกว่า', taxIncome: 'เงินได้', taxExpense: 'หักค่าใช้จ่าย', taxAllow: 'หักลดหย่อน', taxNet: 'เงินได้สุทธิ', taxPay: 'ภาษี', taxMin: 'ใช้ภาษีขั้นต่ำ 0.5% ของเงินได้',
     taxNote: 'หักตามจริง = ค่าธรรมเนียม Grab + บิลในระบบ (ไม่นับเงินที่ทองหล่อเก็บจากพระราม9) + ค่าใช้จ่ายคงที่ที่กรอก (คูณจำนวนเดือนที่มีข้อมูล) ต้องมีหลักฐานครบจึงใช้ได้'
   },
-  assume: { save: 'บันทึกสมมติฐาน', saved: 'บันทึกแล้ว {n} ช่อง', fail: 'บันทึกไม่ได้ ลองใหม่', ph: 'ยังไม่กรอก', help: 'ช่องที่เว้นว่าง = ยังไม่รู้ ระบบจะไม่นับ และเตือนในรายงาน · ใส่ 0 = ไม่มีค่าใช้จ่ายนี้' }
+  assume: { heroTitle: 'กรอกแล้ว {a} จาก {b} ช่อง', heroLeft: 'เหลือ {n} ช่องที่ยังไม่รู้ รายงานกำไรจะยังไม่นับ', heroDone: 'ครบแล้ว รายงานกำไรใช้ตัวเลขชุดนี้', cols: ['รายการ', 'จำนวน'], sum: 'รวมต่อเดือน', saveN: 'บันทึก {n} ช่องที่แก้', saveNone: 'ยังไม่ได้แก้ช่องไหน',
+    save: 'บันทึกสมมติฐาน', saved: 'บันทึกแล้ว {n} ช่อง', fail: 'บันทึกไม่ได้ ลองใหม่', ph: 'ยังไม่กรอก', help: 'ช่องที่เว้นว่าง = ยังไม่รู้ ระบบจะไม่นับ และเตือนในรายงาน · ใส่ 0 = ไม่มีค่าใช้จ่ายนี้' }
 };

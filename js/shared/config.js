@@ -2751,6 +2751,7 @@ export const STOCK_HUB_UI = {
     { id: 'bal', label: 'คงเหลือ', glyph: 'file', main: true, art: 'assets/prep/ic3d-left.webp' },
     { id: 'count', label: 'นับ', glyph: 'check', main: true, art: 'assets/prep/ic3d-history.webp' },
     { id: 'inout', label: 'ของเข้า-ออก', glyph: 'cart', main: true, art: 'assets/prep/ic3d-extra.webp' },
+    { id: 'buy', label: 'ต้องซื้อ', glyph: 'bell' },
     { id: 'data', label: 'ข้อมูล', glyph: 'chart', art: 'assets/prep/ic3d-forecast.webp' },
     { id: 'report', label: 'รายงาน', glyph: 'coin', admin: true },
     { id: 'assume', label: 'สมมติฐาน', glyph: 'pencil', admin: true }
@@ -2763,6 +2764,26 @@ export const STOCK_HUB_UI = {
   branches: [{ id: 'tl', label: 'ทองหล่อ' }, { id: 'r9', label: 'พระราม9' }, { id: 'all', label: 'รวมทั้งกิจการ' }],
   storeShort: [{ match: 'ลูกสาว', label: 'ลูกสาวทำเอง', color: '#E08A2E' }, { match: 'เทรนเนอร์', label: 'เทรนเนอร์', color: '#4C8FD8' }, { match: 'พระราม', label: 'กะเพรา พระราม9', color: '#7A9B3F' }, { match: 'กะเพรา', label: 'กะเพรา ทองหล่อ', color: '#1E7A3C' }],
   loading: 'กำลังโหลด…', error: 'โหลดไม่ได้ ลองใหม่อีกครั้ง', retry: 'ลองใหม่', none: 'ยังไม่มีข้อมูล',
+  // แท็บ "ต้องซื้อ": id ของกลุ่มมาจากฐานข้อมูล ห้ามเปลี่ยน · tone = สีป้าย (bad แดง / warn เหลือง / ok เขียว) · fold = พับไว้ก่อน
+  //   ตัวเลขวันรอของ กันชน และวันปิดร้าน ตั้งในฐานข้อมูล (ตั้งค่า restock) · db = ชื่อสาขาที่ส่งให้ฐานข้อมูล
+  buy: {
+    branches: [{ id: 'tl', label: 'ทองหล่อ', db: 'ทองหล่อ' }, { id: 'r9', label: 'พระราม9', db: 'พระราม9' }],
+    groups: [
+      { id: 'buy_now', label: 'ซื้อเลย', tone: 'bad' },
+      { id: 'recount', label: 'ต้องนับใหม่ก่อน', tone: 'bad' },
+      { id: 'soon', label: 'ซื้อเร็วๆ นี้', tone: 'warn' },
+      { id: 'before_sale', label: 'ของออนไลน์ หมดก่อนวันลด', tone: 'warn' },
+      { id: 'buy_sale', label: 'ซื้อวันลดราคา', tone: 'ok' },
+      { id: 'ok', label: 'ยังพอ', tone: 'ok', fold: true },
+      { id: 'unknown', label: 'ยังบอกไม่ได้', tone: 'ok', fold: true }
+    ],
+    kgUnits: ['kg', 'กก.', 'กก', 'ลิตร'],
+    heroNow: 'ต้องซื้อเลย', heroSoon: 'ซื้อเร็วๆ นี้', heroOk: 'ของยังพอ', heroUnit: 'อย่าง', heroSub: 'ตัวเลขขวามือ = จำนวนที่ควรซื้อ · วันลดรอบหน้า {d}',
+    count: '{n} อย่าง', days: 'วัน', left: 'เหลือ {v} {u}', leftEst: 'น่าจะเหลือ {v} {u}', use: 'ใช้วันละ {v}', never: 'ยังไม่เคยนับ', noRate: 'ยังไม่รู้ว่าใช้วันละเท่าไหร่',
+    wNow: 'ซื้อเลย', wOut: 'หมดแล้ว', wLeft: 'เหลือ {n} วัน', wSoon: 'ซื้อก่อน {d} · หมด {r}', wBefore: 'สั่งก่อน {d} ให้พอถึงวันลด {s}', wSale: 'ซื้อวันลด {d} ตุนถึง {s}', wRecount: 'ยอดในระบบติดลบ นับใหม่ก่อน', wOk: 'หมดประมาณ {r}',
+    odd: 'ตัวเลขนับกับยอดขายต่างกันมาก ควรเช็กการนับ',
+    foot: 'คิดจากยอดขายแต่ละเมนู ปรับด้วยยอดนับจริงและบิลซื้อ หักวันปิดร้านแล้ว · ของออนไลน์ให้ซื้อวันลด (15, 25 และวันเลขเบิ้ลตั้งแต่ 6/6) แล้วตุนถึงรอบถัดไป · คำนวณใหม่ทุกชั่วโมง'
+  },
   today: {
     empty: 'วันนี้ร้านปิด หรือยังไม่มีข้อมูลพอคำนวณ',
     heroTitle: 'ทำไว้ก่อน · วัน{g}', heroUnit: 'กก. จากเนื้อ {n} อย่าง', heroNone: 'ช่วงนี้ไม่ต้องทำไว้ก่อน', heroNoneSub: 'ทุกอย่างทำตามออเดอร์ที่เข้า', heroThaw: 'ของละลายที่ต้องมีวันนี้', heroClosed: 'วันนี้ร้านปิด',

@@ -4,7 +4,7 @@
 import { getRestock } from '../shared/data.js';
 import { STOCK_HUB_UI as H } from '../shared/config.js';
 import { dayShort, escHtml, fillText } from '../shared/format.js';
-import { hubCard } from './hub-data.js';
+import { heroHtml, segHtml, emptyHtml } from './hub-ui.js';
 
 const X = H.buy;
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -43,20 +43,20 @@ function row(r, tone) {
   return `<div class="hub-buy is-${tone}"><span><b>${escHtml(r.item_name)}</b><i>${when(r)}</i>${sub ? `<small>${sub}</small>` : ''}${odd ? `<small class="is-odd">${X.odd}</small>` : ''}</span>${right}</div>`;
 }
 
+export const buyHead = bs => segHtml(X.branches, bs.branch, 'data-hub-branch');
+
 export function buyBody(bs) {
-  const chips = `<div class="st-chips hub-branch">${X.branches.map(b => `<button type="button" class="st-chip${b.id === bs.branch ? ' is-on' : ''}" data-hub-branch="${b.id}">${b.label}</button>`).join('')}</div>`;
-  if (!bs.ready) return chips + `<p class="mp-empty">${H.loading}</p>`;
-  if (bs.error) return chips + `<p class="mp-empty">${H.error}</p><button type="button" class="st-chip" data-hub-retry="1">${H.retry}</button>`;
-  if (!bs.rows.length) return chips + `<p class="mp-empty">${H.none}</p>`;
+  const head = buyHead(bs);
+  if (!bs.rows.length) return head + emptyHtml(H.none);
   const by = id => bs.rows.filter(r => r.status === id).sort((a, b) => (a.days_left ?? 999) - (b.days_left ?? 999));
   const now = by('buy_now').length, soon = by('soon').length + by('before_sale').length;
   const sale = (bs.rows.find(r => r.next_sale) || {}).next_sale;
-  const head = `<div class="r9-card hub-card"><div class="hub-buyhead ${now ? 'is-bad' : soon ? 'is-warn' : ''}"><b>${now ? fillText(X.headNow, { n: now }) : soon ? fillText(X.headSoon, { n: soon }) : X.headOk}</b><span>${fillText(X.headSub, { d: day(sale) })}</span></div></div>`;
+  const hero = heroHtml({ art: H.arts.inout, title: now ? X.heroNow : soon ? X.heroSoon : X.heroOk, big: now || soon ? String(now || soon) : '', unit: now || soon ? X.heroUnit : '', sub: fillText(X.heroSub, { d: day(sale) }), tone: now ? 'bad' : soon ? 'warn' : 'ok' });
   const groups = X.groups.map(g => {
     const list = by(g.id); if (!list.length) return '';
     const rows = list.map(r => row(r, g.tone)).join(''), n = fillText(X.count, { n: list.length });
-    return g.fold ? `<div class="r9-card hub-card"><details class="hub-fold"><summary>${g.label} ${n}</summary>${rows}</details></div>`
-      : hubCard(`${g.label}<span class="hub-buytag is-${g.tone}">${n}</span>`, '', rows);
+    return g.fold ? `<div class="hub-buycard"><details class="hub-fold"><summary>${g.label} ${n}</summary>${rows}</details></div>`
+      : `<div class="hub-buycard"><h3>${g.label}<span class="hub-buytag hub-buytag--${g.tone}">${n}</span></h3>${rows}</div>`;
   }).join('');
-  return chips + head + groups + `<p class="hub-foot">${X.foot}</p>`;
+  return head + hero + groups + `<p class="hub-buyfoot">${X.foot}</p>`;
 }

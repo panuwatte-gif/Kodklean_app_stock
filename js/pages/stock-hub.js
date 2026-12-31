@@ -1,5 +1,5 @@
 // ตัวคุมแท็บเสริมของหน้าสต๊อก (ทุกแท็บยกเว้น "นับ" ซึ่งอยู่ใน stock.js): โหลดข้อมูล จำสิ่งที่เลือก และส่งการกด/พิมพ์ไปให้แต่ละแท็บ
-//   วาดหน้าจอ: hub-today / hub-balance / hub-inout / hub-data / hub-report / hub-assume · ชิ้นส่วนร่วม: hub-ui
+//   วาดหน้าจอ: hub-today / hub-balance / hub-inout / hub-buy / hub-data / hub-report / hub-assume · ชิ้นส่วนร่วม: hub-ui
 //   บันทึกของเข้า-ออก: maepan-stock.js (ชุดเดียวกับหน้าแม่พัน) · บันทึกสมมติฐาน: hub-money.js
 // เพิ่มแท็บใหม่: เพิ่ม 1 บรรทัดใน STOCK_HUB_UI.screens (config.js) + 1 ช่องใน PANELS ด้านล่าง
 import { getBillIns, getCountItems, getPrepGuide, getStockBalance, getCookPlan, todayIso } from '../shared/data.js';
@@ -15,6 +15,7 @@ import { inoutBody, formTable, inoutFoot } from './hub-inout.js';
 import { dataState, loadData, dataBody, dataClick, branchSeg } from './hub-data.js';
 import { reportState, loadReport, reportClick, loadBills, assumeState, loadAssume, assumeInput, assumeSave } from './hub-money.js';
 import { reportBody, reportHead } from './hub-report.js';
+import { buyState, loadBuy, buyBody, buyHead } from './hub-buy.js';
 import { assumeBody, assumeHero, assumeFoot, assumeSums } from './hub-assume.js';
 
 // ไฟล์ตกแต่งของหน้านี้: ถ้าหน้าเว็บที่เครื่องเก็บไว้เป็นรุ่นเก่า (ยังไม่มีบรรทัดเรียกไฟล์นี้) ให้โหลดเอง กันหน้าจอเพี้ยน
@@ -36,7 +37,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export function createHub(root, redraw) {
   const day = { date: todayIso(), closed: {} };
   const ps = { loc: 'thonglor', rows: [], bal: [], plan: null, photos: {}, turn: 0, ready: false, error: false };   // ทำวันนี้ + คงเหลือ
-  const st = stockState(), io = { bills: [], ready: false }, ds = dataState(), rs = reportState(), as = assumeState();
+  const st = stockState(), io = { bills: [], ready: false }, ds = dataState(), rs = reportState(), as = assumeState(), bs = buyState();
   // สิ่งที่เลือกอยู่ในแต่ละแท็บ
   const ui = { half: halfNow(), bal: { loc: 'thonglor', only: 'all', grp: 'all', q: '', open: null }, inout: { pane: 'form', grp: null, photos: ps.photos } };
   const reload = async id => { await PANELS[id].load(true); redraw(); };
@@ -77,6 +78,7 @@ export function createHub(root, redraw) {
       },
       body: () => view({ ready: st.ready && io.ready, error: st.error && io.ready }, () => inoutBody(st, io, ui.inout))
     },
+    buy: { load: async f => { if (f || !bs.ready) await loadBuy(bs); }, body: () => view(bs, () => buyBody(bs), () => buyHead(bs)) },
     data: { load: async f => { if (f || !ds.ready) await loadData(ds); }, body: () => view(ds, () => dataBody(ds), () => branchSeg(ds.branch)) },
     report: { load: async f => { if (f || !rs.ready) await loadReport(rs); }, body: () => view(rs, () => reportBody(rs), () => reportHead(rs)) },
     // แก้ค้างไว้แล้วสลับแท็บไปมา ตัวเลขที่พิมพ์ต้องไม่หาย
@@ -117,7 +119,7 @@ export function createHub(root, redraw) {
       if (hit('[data-hub-low]')) { Object.assign(ui.bal, { loc: 'thonglor', only: 'low', grp: 'all', q: '', open: null }); return 'bal'; }
       const half = hit('[data-hub-half]'); if (half) { ui.half = half.dataset.hubHalf; redraw(); return true; }
       const br = hit('[data-hub-branch]');
-      if (br) { const s = id === 'data' ? ds : rs; if (s.branch !== br.dataset.hubBranch) { s.branch = br.dataset.hubBranch; s.ready = false; redraw(); await reload(id); } return true; }
+      if (br) { const s = id === 'data' ? ds : id === 'buy' ? bs : rs; if (s.branch !== br.dataset.hubBranch) { s.branch = br.dataset.hubBranch; s.ready = false; redraw(); await reload(id); } return true; }
       if (id === 'bal') return balClick(hit);
       if (id === 'inout') return ioClick(event, hit);
       if (id === 'data') { if (dataClick(event, ds)) redraw(); return true; }

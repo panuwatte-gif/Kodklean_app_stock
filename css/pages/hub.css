@@ -344,3 +344,23 @@
 #cnt-hero .k-hero { padding-block: 8px; }
 #cnt-hero .k-hero > img { width: 76px; height: 76px; }
 #cnt-hero .k-prog { margin-top: 5px; }
+
+/* แท็บ "ต้องซื้อ": กลุ่มตามความด่วน · ตัวเลขขวา = จำนวนที่ควรซื้อ */
+.hub-buycard { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 18px; padding: 12px 14px 6px; margin-top: 12px; }
+.hub-buycard > h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: #2A3140; display: flex; align-items: center; gap: 8px; }
+.hub-buytag { border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; color: #fff; background: #1E7A3C; }
+.hub-buytag--bad { background: #C2413B; } .hub-buytag--warn { background: #8A5A12; }
+.hub-buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px dashed #E7EAF0; color: #2A3140; }
+.hub-buy > span { display: grid; gap: 1px; min-width: 0; }
+.hub-buy b { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.hub-buy i { font-style: normal; font-size: 13px; font-weight: 600; line-height: 1.5; color: #6B7280; }
+.hub-buy.is-bad i { color: #C2413B; } .hub-buy.is-warn i { color: #8A5A12; } .hub-buy.is-ok i { color: #1E7A3C; }
+.hub-buy small { font-size: 12px; line-height: 1.5; color: #6B7280; }
+.hub-buy small.is-odd { color: #8A5A12; }
+.hub-buy em { flex: none; font-style: normal; text-align: right; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-buy em u { text-decoration: none; font-size: 12px; font-weight: 600; color: #6B7280; margin-left: 4px; }
+.hub-fold > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 800; color: #2A3140; }
+.hub-fold > summary::-webkit-details-marker { display: none; }
+.hub-fold > summary::after { content: "+"; font-size: 20px; color: #6B7280; } .hub-fold[open] > summary::after { content: "–"; }
+.hub-fold > summary:focus-visible { outline: 2px solid #1E7A3C; outline-offset: 2px; border-radius: 8px; }
+.hub-buyfoot { margin: 12px 2px 0; font-size: 12.5px; line-height: 1.6; color: #6B7280; }

@@ -87,6 +87,8 @@
 }
 
 .mp-tab svg { flex: none; }
+/* 5 แท็บในจอมือถือ: ไอคอนอยู่บน ข้อความอยู่ล่าง (เดิมวางข้างกันแล้วข้อความแตกเป็น 3 บรรทัด) */
+.mp-tabs:has(> .mp-tab:nth-child(5)) .mp-tab { flex-direction: column; gap: 3px; padding: 7px 3px 6px; min-height: 58px; font-size: 12px; }
 
 .mp-tab:active { transform: scale(.97); }
 .mp-tab.is-on { border-color: #E9538B; background: linear-gradient(170deg, #F2588F, var(--a)); color: #fff; box-shadow: 0 7px 16px rgba(190, 60, 110, .26); }
@@ -406,7 +408,17 @@
 .pp { display: grid; gap: 12px; }
 .pp-note { margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; color: #5D6473; background: #F3F5F9; }
 .pp-note--warn { color: #8A5A12; background: #FDF3E2; }
-.pp-card { padding: 14px 14px 10px; }
+.pp-card { padding: 14px 14px 10px; scroll-margin-top: 8px; }
+/* คำอธิบายใต้หัวการ์ดคือวิธีใช้ตัวเลข ต้องอ่านออกในครัว (ค่ากลางของการ์ดคือ 10px) */
+.pp-card .r9-card__sub { font-size: 12.5px; line-height: 1.6; color: #5D6473; margin-top: 2px; }
+.pp-card .pp-note { margin: 8px 0 4px; }
+/* ปุ่มกระโดดไปการ์ด */
+.pp-jump { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.pp-jump__b { min-height: 44px; padding: 4px 6px; border: 1.5px solid #E1E5EC; border-radius: 12px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: #2A3140; cursor: pointer; transition: transform 140ms cubic-bezier(.2, .8, .3, 1); }
+.pp-jump__b:active { transform: scale(.97); }
+.pp-jump__b:focus-visible { outline: 2px solid #2F63C9; outline-offset: 2px; }
+.pp-jump__b b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.pp-jump__b.is-bad { border-color: #F3C9C4; background: #FDF1EF; color: #A93226; }
 .pp-card--cook { border-color: #F6D9B8; }
 .pp-card--thaw { border-color: #CFE0F7; }
 .pp-card--low { border-color: #F3C9C4; }
@@ -423,26 +435,26 @@
 .pp-hrow { display: grid; grid-template-columns: 1fr 96px 70px; align-items: baseline; gap: 8px; padding: 8px 2px; border-top: 1px dashed #E7EAF0; }
 .pp-hrow > span:first-child { font-size: 15px; font-weight: 600; color: #2A3140; min-width: 0; }
 .pp-hrow > b { font-size: 22px; font-weight: 800; color: #B4601B; text-align: right; font-variant-numeric: tabular-nums; }
-.pp-hrow > b small { font-size: 11.5px; font-weight: 600; color: #9AA1AE; }
+.pp-hrow > b small { font-size: 12px; font-weight: 600; color: #6B7382; }
 .pp-hrow > span:last-child { font-size: 14px; color: #5D6473; text-align: right; font-variant-numeric: tabular-nums; }
 .pp-hrow--head { border-top: 0; padding: 2px; }
-.pp-hrow--head > span, .pp-hrow--head > span:first-child, .pp-hrow--head > span:last-child { font-size: 11.5px; font-weight: 600; color: #7A8292; }
+.pp-hrow--head > span, .pp-hrow--head > span:first-child, .pp-hrow--head > span:last-child { font-size: 12px; font-weight: 600; color: #5D6473; }
 .pp-hrow--head > span:nth-child(2) { text-align: right; }
 .pp-hrow--dim > span:first-child { color: #7A8292; }
 .pp-grp { margin-top: 10px; padding: 6px 2px 4px; font-size: 12.5px; font-weight: 700; color: #5D6473; }
 .pp-row { display: grid; grid-template-columns: minmax(0, 1.6fr) .8fr .8fr 1fr; gap: 6px; padding: 7px 2px; border-top: 1px solid #F0F2F6; font-size: 13.5px; color: #2A3140; font-variant-numeric: tabular-nums; }
 .pp-row span:not(:first-child) { text-align: right; }
 .pp-row span:first-child { overflow-wrap: anywhere; }
-.pp-row--head { border-top: 0; font-size: 11.5px; color: #7A8292; font-weight: 700; }
+.pp-row--head { border-top: 0; font-size: 12px; color: #5D6473; font-weight: 700; }
 .pp-cov { font-weight: 700; }
-.pp-cov--dim { font-weight: 400; color: #9AA1AE; }
+.pp-cov--dim { font-weight: 400; color: #6B7382; }
 .pp-cov--bad { color: #C0392B; }
 
 .pp-det { border-top: 1px solid #E7EAF0; }
 .pp-det > summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; margin-top: 0; padding: 11px 2px; font-size: 14px; color: #2A3140; }
 .pp-det > summary::-webkit-details-marker { display: none; }
-.pp-det > summary::after { content: '▾'; margin-left: 8px; color: #9AA1AE; }
+.pp-det > summary::after { content: '▾'; margin-left: 8px; color: #6B7382; }
 .pp-det[open] > summary::after { content: '▴'; }
-.pp-det > summary em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 12px; color: #9AA1AE; }
+.pp-det > summary em { margin-left: auto; font-style: normal; font-weight: 400; font-size: 12px; color: #6B7382; }
 .pp-row b { font-weight: 800; }
-.pp-row small { font-size: 11px; color: #7A8292; }
+.pp-row small { font-size: 12px; color: #5D6473; }

@@ -88,6 +88,7 @@ const GLYPHS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   gear: '<circle cx="12" cy="12" r="3.1"/><path d="M19.1 14.4a1.7 1.7 0 0 0 .34 1.86l.06.06a1.9 1.9 0 1 1-2.7 2.7l-.05-.06a1.7 1.7 0 0 0-2.9 1.2v.17a1.9 1.9 0 1 1-3.8 0v-.1a1.7 1.7 0 0 0-2.9-1.27l-.06.06a1.9 1.9 0 1 1-2.7-2.7l.07-.06a1.7 1.7 0 0 0-1.2-2.9h-.17a1.9 1.9 0 1 1 0-3.8h.1a1.7 1.7 0 0 0 1.27-2.9l-.06-.06a1.9 1.9 0 1 1 2.7-2.7l.06.07a1.7 1.7 0 0 0 2.9-1.2V2.7a1.9 1.9 0 1 1 3.8 0v.1a1.7 1.7 0 0 0 2.9 1.27l.06-.06a1.9 1.9 0 1 1 2.7 2.7l-.07.06a1.7 1.7 0 0 0 1.2 2.9h.17a1.9 1.9 0 1 1 0 3.8h-.1a1.7 1.7 0 0 0-1.56 1.03z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.3-4.2L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4.2L20 15.5"/><path d="M20 20v-4.5h-4.5"/>',
   pin: '<path d="M12 21s6-5.3 6-10a6 6 0 1 0-12 0c0 4.7 6 10 6 10z"/><circle cx="12" cy="11" r="2.2"/>',
   grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
   warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
@@ -260,8 +261,8 @@ export async function confirmSheet({ title, text = '', okLabel = 'ตกลง',
 }
 
 // แผงให้เลือก 1 อย่างจากรายการ (options = [{ value, label, image }])
-// search = ข้อความในช่องค้นหา (ว่าง = ไม่มีช่องค้นหา)
-export function pickerSheet({ title, options, search = '' }) {
+// search = ข้อความในช่องค้นหา (ว่าง = ไม่มีช่องค้นหา) · extra = ปุ่มเพิ่มท้ายแผง { value, label } (ค้นหาแล้วไม่หาย)
+export function pickerSheet({ title, options, search = '', extra = null }) {
   const rows = options.map(o => `
     <button class="ask__row" type="button" data-pick="${o.value}">
       ${o.image ? `<img src="${o.image}" alt="" width="36" height="36" loading="lazy" decoding="async">` : ''}<span>${o.label}</span>
@@ -270,7 +271,7 @@ export function pickerSheet({ title, options, search = '' }) {
     <div class="ask__title">${title}</div>
     ${search ? `<input class="ask__search" type="search" placeholder="${search}" data-sheet-search="1">` : ''}
     <div class="ask__rows">${rows}</div>
-    <div class="ask__go"><button class="ask__btn ask__btn--off" type="button" data-pick="">ปิด</button></div>`);
+    <div class="ask__go"><button class="ask__btn ask__btn--off" type="button" data-pick="">ปิด</button>${extra ? `<button class="ask__btn" type="button" data-pick="${extra.value}">${extra.label}</button>` : ''}</div>`);
 }
 
 // แผงเลือกหลายคน/หลายอย่างพร้อมกัน — คืนรายการที่ติ๊กไว้ (null = กดปิด/ยกเลิก)

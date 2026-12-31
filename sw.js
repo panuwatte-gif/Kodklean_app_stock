@@ -1,5 +1,5 @@
 /* service worker: ทำให้แอปเปิดจากไอคอนหน้าจอโทรศัพท์ได้ และเปิดได้ตอนเน็ตหลุด */
-const CACHE = 'kk-app-v2';
+const CACHE = 'kk-app-v3';
 
 // ติดตั้ง: เก็บหน้าหลักกับไอคอนไว้ใช้ตอนออฟไลน์
 self.addEventListener('install', (e) => {

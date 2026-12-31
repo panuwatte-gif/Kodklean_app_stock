@@ -3,16 +3,17 @@ import { getBuyBundle, saveBuyDay, todayIso } from '../shared/data.js';
 import { staffCode } from '../shared/auth.js';
 import { R9_BUY_UI as T, R9_UI } from '../shared/config.js';
 import { toast, confirmSheet, handleDateClick, handleDatePick, printArea } from '../shared/ui.js';
-import { buyRows, buyShopTotal, buyRow, buySum } from '../shared/calc.js';
+import { buyRows, buyShopTotal, buyRow } from '../shared/calc.js';
 import { moneyFine, fillText, dayLongTh } from '../shared/format.js';
-import { buyHtml } from './rama9-buy-view.js';
+import { buyHtml, buyKpisOf } from './rama9-buy-view.js';
 import { buyReportHtml } from './rama9-buy-report.js';
 import { addBuyShopItem, removeBuyShopItem } from './rama9-buy-items.js';
+import { buyHistHtml, histClick } from './rama9-buy-history.js';
 
 // สถานะของแท็บนี้ (ไม่แชร์ข้ามหน้า)
 const buy = {
   date: todayIso(), shops: [], items: [], logs: [], edit: {}, dirty: {}, closed: {},
-  started: false, loading: true, error: false, saving: false,
+  started: false, loading: true, error: false, saving: false, hist: { months: {}, day: null },
   rep: { from: todayIso(), to: todayIso(), shops: [], r9: false, built: false }
 };
 
@@ -61,18 +62,11 @@ export function ensureBuy(redraw) {
 export function buyBody(rounds) {
   if (buy.error) return `<div class="r9-card"><p class="r9-empty">${T.loadError} <button class="r9-btn r9-btn--soft" type="button" data-act="buyRetry">${R9_UI.retry}</button></p></div>`;
   if (buy.loading) return `<div class="r9-card"><p class="r9-empty">${R9_UI.loading}</p></div>`;
-  return buyHtml(buy, rowsOf, dayTotal()) + buyReportHtml(buy, rounds);
+  return buyHtml(buy, rowsOf, dayTotal()) + buyHistHtml(buy) + buyReportHtml(buy, rounds);
 }
 
 // ตัวเลขบนการ์ดหัวหน้า
-export function buyKpis(today) {
-  return {
-    buyDay: buySum(buy.logs, buy.date, buy.date), buyDayFoot: dayLongTh(buy.date),
-    buyMonth: buySum(buy.logs, today.slice(0, 7) + '-01', today), monthFoot: T.foot.month,
-    buyYtd: buySum(buy.logs, today.slice(0, 4) + '-01-01', today), ytdFoot: T.foot.ytd,
-    buyAll: buySum(buy.logs, '0000-01-01', '9999-12-31'), allFoot: T.foot.all
-  };
-}
+export const buyKpis = today => buyKpisOf(buy, today);
 
 // บันทึกทุกร้านที่แก้ (ร้านละ 1 คำสั่ง · ไม่สำเร็จ = ตัวเลขที่กรอกยังอยู่)
 async function save(redraw) {
@@ -101,8 +95,12 @@ const okToLeave = async () => !Object.keys(buy.dirty).length || confirmSheet({ t
 export async function buyClick(event, redraw) {
   const hit = sel => event.target.closest(sel);
   const grp = hit('[data-bgroup]'), add = hit('[data-badd]'), del = hit('[data-bdel]'), act = hit('[data-act]');
-  const rs = hit('[data-repshop]'), rep = buy.rep;
-  if (grp) { const k = grp.dataset.bgroup; buy.closed[k] = !buy.closed[k]; redraw(); }
+  const rs = hit('[data-repshop]'), rep = buy.rep, h = histClick(event, buy);
+  if (h) {
+    if (h.go && await okToLeave()) { buy.date = h.go; resetEdit(); const v = event.target.closest('.app-view'); if (v) v.scrollTop = 0; }
+    redraw();
+  }
+  else if (grp) { const k = grp.dataset.bgroup; buy.closed[k] = !buy.closed[k]; redraw(); }
   else if (add) { if (await addBuyShopItem(buy, add.dataset.badd)) await load(buy.dirty); redraw(); }
   else if (del) { if (await removeBuyShopItem(buy, Number(del.dataset.bdel))) await load(buy.dirty); redraw(); }
   else if (rs) { const k = rs.dataset.repshop; rep.shops = rep.shops.includes(k) ? rep.shops.filter(x => x !== k) : [...rep.shops, k]; redraw(); }

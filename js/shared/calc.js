@@ -892,6 +892,29 @@ export function buyShopTotal(rows, manual) {
   return { sum, total: hasManual ? r2(Number(manual)) : sum, manual: hasManual };
 }
 
+// วัตถุดิบจากตารางร้านที่ร้านนี้เลือกได้: ร้านทั่วไป = ของร้านตัวเองเท่านั้น · ร้าน pick_any (อื่นๆ) = ทุกร้านที่ไม่ได้ผูกกับร้านอื่นในแท็บ
+export function buyPickable(list, shops, shopId) {
+  const shop = shops.find(s => s.id === shopId) || {};
+  if (!shop.pick_any) return (list || []).filter(v => shop.vendor_id && v.vendor_id === shop.vendor_id);
+  const taken = new Set(shops.filter(s => s.id !== shopId && s.vendor_id).map(s => s.vendor_id));
+  return (list || []).filter(v => !taken.has(v.vendor_id));
+}
+
+// ประวัติการซื้อ: จัดกลุ่ม เดือน → วัน (ล่าสุดอยู่บน) พร้อมยอดรวมเดือน/ยอดแยกร้าน/ยอดรายวัน
+export function buyHistory(logs) {
+  const months = new Map();
+  [...(logs || [])].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).forEach(l => {
+    const ym = l.date.slice(0, 7), t = Number(l.total) || 0;
+    const m = months.get(ym) || { ym, total: 0, shops: {}, days: [] };
+    let d = m.days.find(x => x.date === l.date);
+    if (!d) { d = { date: l.date, total: 0, logs: [] }; m.days.push(d); }
+    d.logs.push(l); d.total = r2(d.total + t);
+    m.shops[l.shop] = r2((m.shops[l.shop] || 0) + t); m.total = r2(m.total + t);
+    months.set(ym, m);
+  });
+  return [...months.values()];
+}
+
 // ยอดซื้อรวมของทุกร้านในช่วงวันที่ (ใช้บนการ์ดตัวเลขหัวหน้า)
 export const buySum = (logs, from, to) => r2((logs || []).filter(l => l.date >= from && l.date <= to).reduce((s, l) => s + (Number(l.total) || 0), 0));
 

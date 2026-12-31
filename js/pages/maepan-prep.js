@@ -26,7 +26,7 @@ export async function loadPrep(pp, state) {
 }
 
 const card = (title, sub, inner, tone) => `
-  <div class="r9-card pp-card${tone ? ' pp-card--' + tone : ''}">
+  <div class="r9-card pp-card${tone ? ' pp-card--' + tone : ''}" id="pp-${tone || 'stock'}">
     <div class="r9-card__head"><div class="r9-card__t"><div class="r9-card__title">${title}</div>${sub ? `<div class="r9-card__sub">${sub}</div>` : ''}</div></div>
     ${inner}
   </div>`;
@@ -48,8 +48,10 @@ function halfCard(plan) {
     </div>`;
   };
   const n = num(plan.days_used);
-  const foot = `<p class="pp-note${n < 4 ? ' pp-note--warn' : ''}">${n < 4 ? fillText(X.halfFew, { n }) + ' · ' : ''}${fillText(X.halfFoot, { a: dayShort(plan.from), b: dayShort(plan.through), n })}</p>`;
-  return card(fillText(X.halfTitle, { g: esc(plan.group) }), X.halfSub, tbl(X.halfAm, 'am', 'am_sure') + tbl(X.halfPm, 'pm', 'pm_sure') + foot, 'cook');
+  // คำเตือนข้อมูลน้อยอยู่เหนือตัวเลข (ต้องเห็นก่อนใช้ตัวเลข) · ที่มาของตัวเลขอยู่ท้ายการ์ด
+  const warn = n < 4 ? `<p class="pp-note pp-note--warn">${fillText(X.halfFew, { n })}</p>` : '';
+  const foot = `<p class="pp-note">${fillText(X.halfFoot, { a: dayShort(plan.from), b: dayShort(plan.through), n })}</p>`;
+  return card(fillText(X.halfTitle, { g: esc(plan.group) }), X.halfSub, warn + tbl(X.halfAm, 'am', 'am_sure') + tbl(X.halfPm, 'pm', 'pm_sure') + foot, 'cook');
 }
 
 // ข้อความ "พอใช้" ของ 1 รายการ
@@ -60,9 +62,7 @@ function coverText(r) {
   return { t: fillText(U().days, { n: num(r.cover_days) >= 99 ? '99+' : kg(r.cover_days) }), c: '' };
 }
 
-// only = ส่วนที่จะโชว์ (ไม่ส่ง = ทุกส่วน): 'stock' คงเหลือ · 'half' ผัดสำเร็จครึ่งวัน · 'cook' ทำสุก · 'thaw' เอาออกมาละลาย · 'low' ใกล้หมด
-export function prepBody(pp, state, only) {
-  const show = k => !only || only.includes(k);
+export function prepBody(pp, state) {
   const X = U();
   if (pp.error) return `<p class="mp-empty">${X.loadError}</p><p class="mp-empty"><button type="button" class="st-chip" data-pp-retry="1">ลองใหม่</button></p>`;
   if (!pp.ready || pp.date !== state.date) return `<p class="mp-empty">${X.loading}</p>`;
@@ -106,15 +106,18 @@ export function prepBody(pp, state, only) {
     ? `${negN ? `<p class="pp-note pp-note--warn">${fillText(X.negWarn, { n: negN })}</p>` : ''}<div class="pp-row pp-row--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${table}`
     : `<p class="mp-empty">${X.none}</p>`;
 
-  const planOk = !(first.closed || (pp.plan && pp.plan.closed));
-  const half = planOk && pp.plan && pp.plan.items.length ? halfCard(pp.plan) : '';
-  const cookCard = planOk ? card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook') : '';
+  const showCook = !(first.closed || (pp.plan && pp.plan.closed));
+  // ปุ่มกระโดด: การ์ดสต๊อกยาวหลายจอ แตะแล้วเลื่อนไปการ์ดที่ต้องใช้ทันที (ลำดับการ์ดเหมือนเดิม)
+  const chip = (id, label, n, bad) => `<button type="button" class="pp-jump__b${bad ? ' is-bad' : ''}" data-pp-jump="pp-${id}">${label}${n === null ? '' : ` <b>${n}</b>`}</button>`;
+  const jump = `<nav class="pp-jump" aria-label="${X.jumpLabel}">${chip('stock', X.jump.stock, null)}${showCook ? chip('cook', X.jump.cook, null) : ''}${chip('thaw', X.jump.thaw, thaw.length)}${chip('low', X.jump.low, low.length, low.length > 0)}</nav>`;
+
   return `
     <div class="pp">
+      ${jump}
       ${notes.join('')}
-      ${show('stock') ? card(X.stockTitle, X.stockSub, stockInner) : ''}
-      ${only ? (show('half') ? half : '') + (show('cook') ? cookCard : '') : (half || cookCard)}
-      ${show('thaw') ? card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw') : ''}
-      ${show('low') ? card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low') : ''}
+      ${card(X.stockTitle, X.stockSub, stockInner)}
+      ${!showCook ? '' : pp.plan && pp.plan.items.length ? halfCard(pp.plan) : card(X.cookTitle, X.cookSub, bigRows(cook, 'cook'), 'cook')}
+      ${card(X.thawTitle, fillText(X.thawSub, { n: thawDays }), bigRows(thaw, 'thaw_par'), 'thaw')}
+      ${card(fillText(X.lowTitle, { n: lowDays }), '', lowHtml, 'low')}
     </div>`;
 }

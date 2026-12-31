@@ -1,4 +1,4 @@
-// แท็บ "รายงาน" + "สมมติฐาน" ของหน้าสต๊อกรวม (เห็นเฉพาะเจ้าของ)
+// ข้อมูลและสูตรของแท็บ "รายงาน" + "สมมติฐาน" ในหน้าสต๊อก (เห็นเฉพาะเจ้าของ) · การวาดหน้าจออยู่ที่ hub-report.js และ hub-assume.js
 // ตัวเลขดิบมาจากฐาน (kk_hub_report / kk_hub_assume) · สูตรกำไรและภาษีอยู่ที่ profitOf / taxOf ในไฟล์นี้ที่เดียว
 //   กำไรเดือน = เงินเข้าจริงจาก Grab + เงินที่ทองหล่อเก็บจากพระราม9 (เฉพาะมุมทองหล่อ) − ค่าใช้จ่ายจากบิลในระบบ − ค่าใช้จ่ายคงที่ที่กรอก
 //   ค่าใช้จ่ายคงที่: ช่องรายปีหาร 12 · ช่องที่ผูกหมวดบิล (ค่าน้ำค่าไฟ) ถ้าเดือนนั้นมีบิลแล้วไม่นับซ้ำ
@@ -6,15 +6,13 @@
 import { getHubReport, getHubGaps, getHubBills, getHubAssume, saveHubAssume, todayIso } from '../shared/data.js';
 import { STOCK_HUB_UI as H, TAX_TH } from '../shared/config.js';
 import { personalTax } from '../shared/calc.js';
-import { money, fillText, escHtml, dayShort, monthLongTh } from '../shared/format.js';
+import { fillText } from '../shared/format.js';
 import { toast } from '../shared/ui.js';
 import { staffCode } from '../shared/auth.js';
-import { storeInfo, branchChips, hubCard } from './hub-data.js';
 
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const sum = (list, f) => list.reduce((s, x) => s + num(f(x)), 0);
 const shiftMonth = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
-const line = (k, v, cls = '') => `<div class="hub-line ${cls}"><span>${k}</span><b>${v}</b></div>`;
 
 export const reportState = () => ({ branch: 'tl', month: todayIso().slice(0, 7), d: null, ready: false, error: false, open: null, bills: {} });
 export async function loadReport(rs) {
@@ -53,69 +51,6 @@ export function taxOf(y) {
   return { income, allowance, months, flat, act, best: act.pay < flat.pay ? 'act' : 'flat', partial: !!y.first && y.first.slice(5) > '01-15' };
 }
 
-function taxCard(y, year) {
-  const X = H.report, t = taxOf(y);
-  if (!y.first) return hubCard(fillText(X.taxTitle, { y: year + 543 }), X.taxSub, `<p class="mp-empty">${H.none}</p>`);
-  const col = (label, r, on) => `<div class="hub-tax${on ? ' is-on' : ''}"><div class="hub-tax__t">${label}${on ? `<em>${X.taxUse}</em>` : ''}</div>
-    ${line(X.taxIncome, money(r.income))}${line(X.taxExpense, '−' + money(r.expense))}${line(X.taxAllow, '−' + money(t.allowance))}${line(X.taxNet, money(r.net))}
-    ${line(X.taxPay, '฿' + money(r.pay), 'is-sum')}${r.useMin ? `<p class="hub-foot">${X.taxMin}</p>` : ''}</div>`;
-  return hubCard(fillText(X.taxTitle, { y: year + 543 }), X.taxSub,
-    `<p class="hub-foot">${fillText(X.taxBasis, { a: dayShort(y.first), b: dayShort(y.last), v: money(t.income) })}</p>
-     ${t.partial ? `<p class="pp-note pp-note--warn">${X.taxPartial}</p>` : ''}
-     <div class="hub-taxes">${col(X.taxFlat, t.flat, t.best === 'flat')}${col(X.taxActual, t.act, t.best === 'act')}</div>
-     <p class="hub-foot">${X.taxNote}</p>`);
-}
-
-export function reportBody(rs) {
-  const X = H.report;
-  const nav = `<div class="hub-month"><button type="button" class="hub-month__b" data-hub-month="-1" aria-label="เดือนก่อน">‹</button><b>${monthLongTh(rs.month)}</b><button type="button" class="hub-month__b" data-hub-month="1" aria-label="เดือนถัดไป"${rs.month >= todayIso().slice(0, 7) ? ' disabled' : ''}>›</button></div>`;
-  const head = branchChips(rs.branch) + nav;
-  if (rs.error) return head + `<p class="mp-empty">${H.error}</p><p class="mp-empty"><button type="button" class="st-chip" data-hub-retry="1">${H.retry}</button></p>`;
-  if (!rs.ready) return head + `<p class="mp-empty">${H.loading}</p>`;
-  const d = rs.d, p = profitOf(d), L = X.lines;
-  if (!d.stores.length && !d.expenses.length) return head + `<p class="mp-empty">${H.none}</p>`;
-  const tr = d.transfer || {}, trAmt = num(tr.amount);
-  const storeRow = s => `<div class="hub-store"><span><i style="background:${storeInfo(s.store).color}"></i>${escHtml(storeInfo(s.store).label)}<small>${num(s.orders).toLocaleString('en-US')} ${L.orders} · ${num(s.days)} วัน</small></span><b>${money(s.sales)}</b><b>${money(s.net)}</b></div>`;
-  const income = `<div class="hub-store hub-store--head">${X.cols.map(c => `<span>${c}</span>`).join('')}</div>${d.stores.map(storeRow).join('')}
-    ${d.stores.length > 1 ? `<div class="hub-store hub-store--sum"><span>${X.all}</span><b>${money(p.sales)}</b><b>${money(p.net)}</b></div>` : ''}
-    ${line(L.fees, '−' + money(sum(d.stores, s => s.fees)))}${line(L.ads, '−' + money(sum(d.stores, s => s.ads)))}
-    ${p.transfer ? line(`${X.transfer} <small>${fillText(X.transferSub, { n: num(tr.n) })}</small>`, '+' + money(p.transfer)) : ''}`;
-  const sk = d.skipped || {};
-  const unknown = d.expenses.find(e => String(e.category).includes('ยังไม่รู้รายการ'));
-  const billList = cat => {
-    const b = rs.bills[cat];
-    if (b === undefined) return `<p class="hub-foot">${H.loading}</p>`;
-    if (b === null) return `<p class="hub-foot">${X.billFail}</p>`;
-    if (!b.length) return `<p class="hub-foot">${X.billNone}</p>`;
-    return b.map(r => `<div class="hub-bill"><span><b>${escHtml(r.seller || '-')}</b><small>${dayShort(r.d)} · ${escHtml(r.source || '')}</small></span>${r.tag === 'ส่วนตัว' ? `<i class="hub-tag">${X.personal}</i>` : ''}<em>${money(r.paid)}</em></div>`).join('');
-  };
-  const expRow = e => { const on = rs.open === e.category; return `<button type="button" class="hub-line hub-line--btn${on ? ' is-open' : ''}" data-hub-cat="${escHtml(e.category)}" aria-expanded="${on}"><span>${escHtml(e.category)} <small>${num(e.n)} บิล${num(e.personal) ? ' · ' + fillText(X.personalIn, { v: money(e.personal) }) : ''}</small></span><b>${money(e.paid)}</b></button>${on ? `<div class="hub-bills">${billList(e.category)}</div>` : ''}`; };
-  const expenses = d.expenses.length ? d.expenses.map(expRow).join('') + line(X.all, money(p.exp), 'is-sum')
-      + (rs.branch === 'r9' && trAmt ? `<p class="pp-note">${fillText(X.transferR9, { v: money(trAmt) })}</p>` : '')
-      + (rs.branch === 'all' && trAmt ? `<p class="pp-note">${fillText(X.transferAll, { v: money(trAmt) })}</p>` : '')
-      + (num(sk.personal) ? `<p class="pp-note">${fillText(X.skipPersonal, { n: num(sk.personalN), v: money(sk.personal) })}</p>` : '')
-      + (num(sk.owner) ? `<p class="pp-note">${fillText(X.skipOwner, { n: num(sk.ownerN), v: money(sk.owner) })}</p>` : '')
-      + `<p class="hub-foot">${X.expHow}</p>` : `<p class="mp-empty">${H.none}</p>`;
-  const fixedVal = f => { const x = fixedOf(f);
-    if (x.covered) return `<em class="hub-miss hub-miss--ok">${fillText(X.fixedBill, { v: money(f.billPaid) })}</em>`;
-    if (x.empty) return `<em class="hub-miss">${X.fixedEmpty}</em>`;
-    return money(x.amount); };
-  const fixed = d.fixed.map(f => line(`${escHtml(f.label)}${rs.branch === 'all' ? ` <small>${f.branch === 'tl' ? 'ทองหล่อ' : 'พระราม9'}</small>` : ''}${f.unit === 'บาท/ปี' && f.value !== null && f.value !== undefined ? ` <small>${fillText(X.fixedYear, { v: money(f.value) })}</small>` : ''}`, fixedVal(f))).join('')
-    + `<p class="hub-foot"><button type="button" class="st-chip" data-hub-go="assume">${X.fixedGo}</button></p>`;
-  const P = X.profitLines;
-  const profit = `<div class="hub-profit${p.profit < 0 ? ' is-neg' : ''}"><span>${P.profit}</span><b>${p.profit < 0 ? '−' : ''}฿${money(Math.abs(p.profit))}</b>${p.margin === null ? '' : `<em>${fillText(P.margin, { p: (p.margin * 100).toFixed(1) })}</em>`}</div>
-    ${line(P.net, money(p.net))}${p.transfer ? line(P.transfer, '+' + money(p.transfer)) : ''}${line(P.exp, '−' + money(p.exp))}${line(P.fixed, '−' + money(p.fixed))}
-    ${(rs.gaps || []).map(g => `<p class="pp-note pp-note--warn">${fillText(X.gap, { s: X.gapStore[g.key] || g.key, n: num(g.days), d: g.list, o: num(g.orders) })}</p>`).join('')}
-    ${p.missing ? `<p class="pp-note pp-note--warn">${fillText(X.missing, { n: p.missing })}</p>` : ''}
-    ${unknown ? `<p class="pp-note pp-note--warn">${fillText(X.unknownPay, { v: money(unknown.paid) })}</p>` : ''}
-`;
-  return head
-    + hubCard(X.profitTitle, '', profit)
-    + hubCard(X.incomeTitle, d.incomeThrough ? fillText(X.incomeSub, { d: dayShort(d.incomeThrough), n: Math.max(0, ...d.stores.map(s => num(s.days))) }) : '', income)
-    + hubCard(X.expTitle, d.billsThrough ? fillText(X.expSub, { d: dayShort(d.billsThrough) }) : '', expenses)
-    + hubCard(X.fixedTitle, '', fixed)
-    + taxCard(d.year, Number(rs.month.slice(0, 4)));
-}
 export function reportClick(event, rs) {
   const m = event.target.closest('[data-hub-month]');
   if (m && !m.disabled) { rs.month = shiftMonth(rs.month, Number(m.dataset.hubMonth)); return 'reload'; }
@@ -143,17 +78,6 @@ export async function loadAssume(as) {
   try { const rows = await getHubAssume(); if (!Array.isArray(rows)) throw new Error('bad'); as.rows = rows; as.draft = {}; }
   catch { as.error = true; }
   as.ready = true;
-}
-export function assumeBody(as) {
-  const X = H.assume;
-  if (as.error) return `<p class="mp-empty">${H.error}</p><p class="mp-empty"><button type="button" class="st-chip" data-hub-retry="1">${H.retry}</button></p>`;
-  if (!as.ready) return `<p class="mp-empty">${H.loading}</p>`;
-  const groups = [...new Set(as.rows.map(r => r.grp))];
-  const val = r => (r.key in as.draft ? as.draft[r.key] : r.value ?? '');
-  return `<p class="hub-foot">${X.help}</p>` + groups.map(g => hubCard(escHtml(g), '', as.rows.filter(r => r.grp === g).map(r => `
-    <label class="hub-in"><span>${escHtml(r.label)}${r.hint ? `<small>${escHtml(r.hint)}</small>` : ''}</span>
-      <input type="number" inputmode="decimal" min="0" step="any" data-hub-assume="${escHtml(r.key)}" value="${val(r)}" placeholder="${X.ph}"><em>${escHtml(r.unit)}</em></label>`).join(''))).join('')
-    + `<button type="button" class="stk__save hub-save" data-hub-assume-save="1"${as.saving ? ' disabled' : ''}>${X.save}</button>`;
 }
 export function assumeInput(event, as) {
   const i = event.target.closest('[data-hub-assume]');

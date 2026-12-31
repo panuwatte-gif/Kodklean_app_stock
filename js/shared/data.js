@@ -1117,7 +1117,7 @@ function toBuyItem(r, vmap) {
 // โหลดแท็บซื้อของเข้าร้านในครั้งเดียว: ร้าน + รายการประจำ + ยอดซื้อทุกวัน
 export async function getBuyBundle() {
   const [shops, items, logs] = await Promise.all([
-    dbGet('kk_buy_shop?active=is.true&select=id,label,vendor_id,color,tint,sort_order&order=sort_order'),
+    dbGet('kk_buy_shop?active=is.true&select=id,label,vendor_id,pick_any,color,tint,sort_order&order=sort_order'),
     dbGet('kk_buy_item?active=is.true&select=id,shop_id,vendor_item_id,sort_order&order=sort_order,id'),
     dbGet('kk_buy_log?select=id,buy_date,shop_id,lines,total_manual,total,updated_at&order=buy_date')
   ]);
@@ -1137,6 +1137,10 @@ export const getVendorItems = () =>
 // เพิ่มรายการประจำให้ร้าน (เคยเอาออกแล้ว = เปิดกลับ)
 export const addBuyItem = (shop, vi, sort) =>
   dbUpsert('kk_buy_item?on_conflict=shop_id,vendor_item_id', [{ shop_id: shop, vendor_item_id: vi, sort_order: sort, active: true }]);
+
+// เพิ่มวัตถุดิบใหม่ลงตารางร้าน (kk_vendor_item ของร้านนั้น) แล้วใส่เป็นรายการประจำ ผ่าน kk_buy_item_new (ชื่อ+หน่วยซ้ำ = ใช้ของเดิม)
+export const addBuyNewItem = ({ shop, name, unit, price, by }) =>
+  dbPost('rpc/kk_buy_item_new', { p_shop: shop, p_name: name, p_unit: unit, p_price: price, p_by: by });
 
 // เอารายการออกจากร้าน (ยอดที่บันทึกไว้วันก่อนยังอยู่)
 export const removeBuyItem = id => dbPatch(`kk_buy_item?id=eq.${Number(id)}`, { active: false });

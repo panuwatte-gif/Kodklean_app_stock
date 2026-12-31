@@ -82,6 +82,21 @@ function taxTable(y, year) {
     + `<details class="k-help"><summary>${glyph('info', 17)}${X.taxHow}</summary><ul><li>${fillText(X.taxBasis, { a: dayShort(y.first), b: dayShort(y.last), v: money(t.income) })}</li>${min}<li>${X.taxNote}</li></ul></details>`;
 }
 
+// ของที่ซื้อครั้งเดียว: เจ้าของกดเลือก ร้าน / ส่วนตัว รายบรรทัด (พับไว้ โหลดเมื่อกดเปิด)
+export function onceBox(rs) {
+  const o = rs.once, btn = `<button type="button" class="k-btn" data-hub-once-open="1">${X.onceOpen}</button>`;
+  let inner;
+  if (!o) inner = `<p>${X.onceHow}</p>${btn}`;
+  else if (o === 'loading') inner = `<p>${H.loading}</p>`;
+  else if (o === 'fail') inner = `<p>${X.billFail}</p>${btn}`;
+  else if (!o.rows.length) inner = `<p>${X.onceNone}</p>`;
+  else {
+    const shop = sum(o.rows.filter(r => !r.personal), 'amount'), mine = sum(o.rows.filter(r => r.personal), 'amount');
+    inner = `<p>${fillText(X.onceSum, { n: o.rows.length, a: money(shop), b: money(mine) })}</p><ul class="k-once">${o.rows.map(r => `<li><span><b>${escHtml(r.name || '-')}</b><small>${dayShort(r.d)} · ${escHtml(r.source || '')}${rs.branch === 'all' ? ' · ' + ((H.branches.find(b => b.id === r.branch) || {}).label || '') : ''} · ${money(r.amount)} ${H.baht}</small></span><button type="button" class="k-pick${r.personal ? ' is-mine' : ''}" data-hub-once="${escHtml(r.bill_id)}|${r.seq}" aria-pressed="${!!r.personal}">${r.personal ? X.personal : X.onceShop}</button></li>`).join('')}</ul><p class="k-foottext">${X.onceFoot}</p>`;
+  }
+  return `<section class="k-oncebox" id="hub-once"><h3>${X.onceTitle}</h3>${inner}</section>`;
+}
+
 export const reportHead = rs => branchSeg(rs.branch) + monthBar(rs);
 // เนื้อหาทั้งแท็บ
 export function reportBody(rs) {
@@ -89,5 +104,5 @@ export function reportBody(rs) {
   if (!d.stores.length && !d.expenses.length) return head + emptyHtml(H.none);
   const p = profitOf(d), bad = p.profit < 0;
   return head + heroHtml({ art: bad ? H.arts.loss : H.arts.report, title: bad ? X.loss : P.profit, big: money(Math.abs(p.profit)), unit: H.baht, tone: bad ? 'bad' : 'ok', sub: p.margin === null ? '' : fillText(P.margin, { p: (p.margin * 100).toFixed(1).replace('-', '−') }) })
-    + warnings(rs, p) + stmtTable(p) + storeTable(d, p) + expTable(rs, p) + fixedTable(rs, p) + taxTable(d.year, Number(rs.month.slice(0, 4)));
+    + warnings(rs, p) + stmtTable(p) + storeTable(d, p) + expTable(rs, p) + fixedTable(rs, p) + onceBox(rs) + taxTable(d.year, Number(rs.month.slice(0, 4)));
 }

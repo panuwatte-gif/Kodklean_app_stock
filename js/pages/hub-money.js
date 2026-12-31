@@ -3,7 +3,7 @@
 //   กำไรเดือน = เงินเข้าจริงจาก Grab + เงินที่ทองหล่อเก็บจากพระราม9 (เฉพาะมุมทองหล่อ) − ค่าใช้จ่ายจากบิลในระบบ − ค่าใช้จ่ายคงที่ที่กรอก
 //   ค่าใช้จ่ายคงที่: ช่องรายปีหาร 12 · ช่องที่ผูกหมวดบิล (ค่าน้ำค่าไฟ) ถ้าเดือนนั้นมีบิลแล้วไม่นับซ้ำ
 //   ภาษี = ภาษีเงินได้บุคคลธรรมดาทั้งกิจการ เทียบ 2 วิธี (เหมา 60% / ตามจริง) ใช้ personalTax ตัวเดียวกับรายงาน Grab
-import { getHubReport, getHubGaps, getHubBills, getHubAssume, saveHubAssume, todayIso } from '../shared/data.js';
+import { getHubReport, getHubGaps, getHubBills, getOneoff, markOneoff, getHubAssume, saveHubAssume, todayIso } from '../shared/data.js';
 import { STOCK_HUB_UI as H, TAX_TH } from '../shared/config.js';
 import { personalTax } from '../shared/calc.js';
 import { fillText } from '../shared/format.js';
@@ -14,9 +14,9 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const sum = (list, f) => list.reduce((s, x) => s + num(f(x)), 0);
 const shiftMonth = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-export const reportState = () => ({ branch: 'tl', month: todayIso().slice(0, 7), d: null, ready: false, error: false, open: null, bills: {} });
+export const reportState = () => ({ branch: 'tl', month: todayIso().slice(0, 7), d: null, ready: false, error: false, open: null, bills: {}, once: null, onceBusy: false });
 export async function loadReport(rs) {
-  rs.error = false; rs.ready = false; rs.open = null; rs.bills = {};
+  rs.error = false; rs.ready = false; rs.open = null; rs.bills = {}; rs.once = null;
   try {
     const [d, gaps] = await Promise.all([getHubReport(rs.month, rs.branch), getHubGaps(rs.month, rs.branch).catch(() => [])]);
     if (!d || !Array.isArray(d.stores)) throw new Error('bad');
@@ -57,6 +57,22 @@ export function reportClick(event, rs) {
   const c = event.target.closest('[data-hub-cat]');
   if (c) { rs.open = rs.open === c.dataset.hubCat ? null : c.dataset.hubCat; return 'cat'; }
   return null;
+}
+// ของที่ซื้อครั้งเดียว: โหลดเมื่อกดเปิดครั้งแรก (โหลดไม่ได้ = 'fail' กดอีกครั้งเพื่อลองใหม่)
+export async function loadOnce(rs) {
+  const branch = rs.branch; rs.once = 'loading';
+  try { const r = await getOneoff(branch); if (!r || !Array.isArray(r.rows)) throw new Error('bad'); if (rs.branch === branch) rs.once = r; }
+  catch { if (rs.branch === branch) rs.once = 'fail'; }
+}
+// สลับ ร้าน ↔ ส่วนตัว ของ 1 บรรทัด แล้วบันทึกทันที (บันทึกไม่ได้ = คืนค่าเดิม)
+export async function toggleOnce(rs, key) {
+  if (rs.onceBusy || !rs.once || !rs.once.rows) return false;
+  const [bill, seq] = key.split('|'), row = rs.once.rows.find(r => r.bill_id === bill && String(r.seq) === seq);
+  if (!row) return false;
+  rs.onceBusy = true; row.personal = !row.personal;
+  try { const res = await markOneoff(bill, Number(seq), row.personal, staffCode() || ''); if (!res || !res.ok) throw new Error('bad'); toast(row.personal ? H.report.onceToPersonal : H.report.onceToShop); }
+  catch { row.personal = !row.personal; toast(H.report.onceFail); rs.onceBusy = false; return false; }
+  rs.onceBusy = false; return true;
 }
 // โหลดรายการบิลของหมวดที่เปิดอยู่ (ครั้งเดียวต่อหมวด · โหลดไม่ได้ = null แตะซ้ำเพื่อลองใหม่)
 export async function loadBills(rs) {

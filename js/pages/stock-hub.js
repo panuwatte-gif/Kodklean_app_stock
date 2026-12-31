@@ -13,8 +13,8 @@ import { todayBody, halfNow } from './hub-today.js';
 import { balanceBody, balanceTable, balanceHead } from './hub-balance.js';
 import { inoutBody, formTable, inoutFoot } from './hub-inout.js';
 import { dataState, loadData, dataBody, dataClick, branchSeg } from './hub-data.js';
-import { reportState, loadReport, reportClick, loadBills, assumeState, loadAssume, assumeInput, assumeSave } from './hub-money.js';
-import { reportBody, reportHead } from './hub-report.js';
+import { reportState, loadReport, reportClick, loadBills, loadOnce, toggleOnce, assumeState, loadAssume, assumeInput, assumeSave } from './hub-money.js';
+import { reportBody, reportHead, onceBox } from './hub-report.js';
 import { buyState, loadBuy, buyBody, buyHead } from './hub-buy.js';
 import { assumeBody, assumeHero, assumeFoot, assumeSums } from './hub-assume.js';
 
@@ -42,6 +42,7 @@ export function createHub(root, redraw) {
   const ui = { half: halfNow(), bal: { loc: 'thonglor', only: 'all', grp: 'all', q: '', open: null }, inout: { pane: 'form', grp: null, photos: ps.photos } };
   const reload = async id => { await PANELS[id].load(true); redraw(); };
   const ctx = { state: day, st, root, draw: redraw, reload: () => reload('inout') };
+  const swap = (sel, html) => { const el = root.querySelector(sel); if (el) el.outerHTML = html; };
   const put = (sel, html) => { const el = root.querySelector(sel); if (el) el.innerHTML = html; };
 
   // รูปสินค้าที่พนักงานเปลี่ยนไว้ (โหลดครั้งเดียว · โหลดไม่ได้ = ใช้รูปประจำรายการ)
@@ -123,6 +124,10 @@ export function createHub(root, redraw) {
       if (id === 'bal') return balClick(hit);
       if (id === 'inout') return ioClick(event, hit);
       if (id === 'data') { if (dataClick(event, ds)) redraw(); return true; }
+      if (id === 'report' && hit('[data-hub-once-open]')) { const p = loadOnce(rs); swap('#hub-once', onceBox(rs)); await p; swap('#hub-once', onceBox(rs)); return true; }
+      const once = id === 'report' && hit('[data-hub-once]');
+      // เลือก ร้าน/ส่วนตัว: วาดเฉพาะกล่องนี้ หน้าไม่กระโดด · ตัวเลขกำไรด้านบนเปลี่ยนเมื่อโหลดรายงานใหม่
+      if (once) { const p = toggleOnce(rs, once.dataset.hubOnce); swap('#hub-once', onceBox(rs)); await p; swap('#hub-once', onceBox(rs)); return true; }
       if (id === 'report') { const act = reportClick(event, rs);
         if (act === 'reload') { rs.ready = false; redraw(); await reload(id); }
         if (act === 'cat') { redraw(); if (await loadBills(rs)) redraw(); } return true; }

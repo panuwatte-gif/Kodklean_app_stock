@@ -122,3 +122,24 @@
 .hub-tag { flex: 0 0 auto; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--hub-warn); background: #FDF3E2; border-radius: 999px; padding: 2px 8px; }
 .hub-miss--ok { color: #125B2A; background: #EAF5EC; }
 @media (prefers-reduced-motion: reduce) { .hub-line--btn span::after { transition: none; } }
+
+/* แท็บ "ต้องซื้อ": หัวสรุป + กลุ่มตามความด่วน · ตัวเลขขวา = จำนวนที่ควรซื้อ */
+.hub-buyhead { display: grid; gap: 2px; padding: 2px 2px 4px; }
+.hub-buyhead b { font-size: 26px; line-height: 1.25; font-weight: 800; color: var(--hub-go); }
+.hub-buyhead.is-bad b { color: var(--hub-bad); } .hub-buyhead.is-warn b { color: var(--hub-warn); }
+.hub-buyhead span { font-size: 13px; color: var(--hub-mute); line-height: 1.5; }
+.hub-buy { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-top: 1px dashed var(--hub-line); color: var(--hub-ink); }
+.hub-buy > span { display: grid; gap: 1px; min-width: 0; }
+.hub-buy b { font-size: 15px; font-weight: 700; line-height: 1.4; }
+.hub-buy i { font-style: normal; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--hub-mute); }
+.hub-buy.is-bad i { color: var(--hub-bad); } .hub-buy.is-warn i { color: var(--hub-warn); } .hub-buy.is-ok i { color: var(--hub-go); }
+.hub-buy small { font-size: 12px; line-height: 1.5; color: var(--hub-mute); }
+.hub-buy small.is-odd { color: var(--hub-warn); }
+.hub-buy em { flex: none; font-style: normal; text-align: right; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hub-buy em u { text-decoration: none; font-size: 12px; font-weight: 600; color: var(--hub-mute); margin-left: 4px; }
+.hub-card .hub-buytag { display: inline-block; border-radius: 999px; padding: 1px 10px; font-size: 12px; font-weight: 700; color: #fff; -webkit-text-fill-color: #fff; background: var(--hub-go); vertical-align: middle; margin-left: 6px; }
+.hub-buytag.is-bad { background: var(--hub-bad); } .hub-buytag.is-warn { background: var(--hub-warn); }
+.hub-fold > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--hub-ink); }
+.hub-fold > summary::-webkit-details-marker { display: none; }
+.hub-fold > summary::after { content: "+"; font-size: 20px; color: var(--hub-mute); } .hub-fold[open] > summary::after { content: "–"; }
+.hub-fold > summary:focus-visible { outline: 2px solid var(--hub-go); outline-offset: 2px; border-radius: 8px; }

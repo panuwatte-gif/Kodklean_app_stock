@@ -1169,6 +1169,8 @@ export const voidStockEntry = (id, by) =>
 // ---------- หน้าสต๊อกรวม ----------
 // ของเข้าจากบิลซื้อ (ระบบใส่ให้เอง) ตั้งแต่วันที่กำหนด
 export const getBillIns = from => dbPost('rpc/kk_stock_bill_in', { p_from: from });
+// แผนซื้อเติม: เหลือพอกี่วัน ควรซื้อเมื่อไหร่ เท่าไหร่ (คำนวณในฐานข้อมูล)
+export const getRestock = branch => dbPost('rpc/kk_restock', { p_branch: branch });
 // ข้อมูลกราฟ / รายงานเดือน / สมมติฐานที่เจ้าของกรอก
 export const getHubData = branch => dbPost('rpc/kk_hub_data', { p_branch: branch });
 export const getHubReport = (month, branch) => dbPost('rpc/kk_hub_report', { p_month: month, p_branch: branch });

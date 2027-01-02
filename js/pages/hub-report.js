@@ -4,11 +4,13 @@ import { todayIso } from '../shared/data.js';
 import { STOCK_HUB_UI as H } from '../shared/config.js';
 import { money, fillText, escHtml, dayShort, monthLongTh } from '../shared/format.js';
 import { glyph } from '../shared/ui.js';
-import { profitOf, fixedOf, taxOf } from './hub-money.js';
+import { profitOf, fixedOf, taxOf, dueTotals } from './hub-money.js';
 import { storeInfo, branchSeg } from './hub-data.js';
 import { num, heroHtml, tableHtml, noteHtml, emptyHtml } from './hub-ui.js';
 
 const X = H.report, L = X.lines, P = X.profitLines;
+// เงินมีสตางค์ (ยอดค้างต้องตรงกับยอดโอนจริง)
+const money2 = v => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const neg = v => (num(v) ? '−' + money(v) : '0');
 const sum = (list, k) => list.reduce((s, x) => s + num(x[k]), 0);
 const tr = (k, v, cls = '', sub = '') => `<tr class="${cls}"><td>${k}${sub ? `<small>${sub}</small>` : ''}</td><td class="k-num">${v}</td></tr>`;
@@ -97,6 +99,29 @@ export function onceBox(rs) {
   return `<section class="k-oncebox" id="hub-once"><h3>${X.onceTitle}</h3>${inner}</section>`;
 }
 
+// ยอดค้างพระราม9 → ทองหล่อ แยก 3 กอง + ช่องบันทึกว่าเคลียร์แล้ว (พับไว้ โหลดเมื่อกดเปิด · ไม่แสดงในมุมพระราม9)
+export function dueBox(rs) {
+  if (rs.branch === 'r9') return '';
+  const D = X.due, o = rs.due, btn = `<button type="button" class="k-btn" data-hub-due-open="1">${D.open}</button>`;
+  let inner;
+  if (!o) inner = `<p>${D.how}</p>${btn}`;
+  else if (o === 'loading') inner = `<p>${H.loading}</p>`;
+  else if (o === 'fail') inner = `<p>${D.fail}</p>${btn}`;
+  else {
+    const t = dueTotals(o), line = r => `<li><span><b>${escHtml(r.seller || fillText(D.buckets[0].row, { n: num(r.n) }))}</b><small>${dayShort(r.d)}${r.source ? ' · ' + escHtml(r.source) : ''}</small></span><em>${money2(r.amount)}</em></li>`;
+    const bucket = b => `<details class="k-due__b"><summary><span><b>${b.label}</b><small>${b.sub} · ${o[b.key].length} ${X.bill}</small></span><em>${money2(t[b.key])}</em></summary>${o[b.key].length ? `<ul class="k-once">${o[b.key].map(line).join('')}</ul>` : `<p>${D.none}</p>`}</details>`;
+    inner = `<p>${o.last ? fillText(D.since, { d: dayShort(o.last.date), v: money2(o.last.amount) }) : D.never}</p>
+      <p class="k-due__sum">${D.total} <b>${money2(t.all)}</b> ${H.baht}</p>${D.buckets.map(bucket).join('')}
+      <div class="k-due__form"><h4>${D.formTitle}</h4>
+        <label><span>${D.date}</span><input type="date" data-hub-due-date value="${todayIso()}" max="${todayIso()}"></label>
+        <label><span>${D.amount}</span><input type="number" inputmode="decimal" min="0" step="any" data-hub-due-amount placeholder="${money2(t.all)}"></label>
+        <button type="button" class="k-btn" data-hub-due-save="1"${rs.dueBusy ? ' disabled' : ''}>${rs.dueBusy ? D.saving : D.save}</button>
+        ${rs.dueUndo ? `<button type="button" class="k-link" data-hub-due-undo="1"${rs.dueBusy ? ' disabled' : ''}>${D.undo}</button>` : ''}
+      </div><p class="k-foottext">${D.foot}</p>`;
+  }
+  return `<section class="k-oncebox k-due" id="hub-due"><h3>${D.title}</h3>${inner}</section>`;
+}
+
 export const reportHead = rs => branchSeg(rs.branch) + monthBar(rs);
 // เนื้อหาทั้งแท็บ
 export function reportBody(rs) {
@@ -104,5 +129,5 @@ export function reportBody(rs) {
   if (!d.stores.length && !d.expenses.length) return head + emptyHtml(H.none);
   const p = profitOf(d), bad = p.profit < 0;
   return head + heroHtml({ art: bad ? H.arts.loss : H.arts.report, title: bad ? X.loss : P.profit, big: money(Math.abs(p.profit)), unit: H.baht, tone: bad ? 'bad' : 'ok', sub: p.margin === null ? '' : fillText(P.margin, { p: (p.margin * 100).toFixed(1).replace('-', '−') }) })
-    + warnings(rs, p) + stmtTable(p) + storeTable(d, p) + expTable(rs, p) + fixedTable(rs, p) + onceBox(rs) + taxTable(d.year, Number(rs.month.slice(0, 4)));
+    + warnings(rs, p) + stmtTable(p) + storeTable(d, p) + expTable(rs, p) + fixedTable(rs, p) + dueBox(rs) + onceBox(rs) + taxTable(d.year, Number(rs.month.slice(0, 4)));
 }

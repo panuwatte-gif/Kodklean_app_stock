@@ -3,7 +3,7 @@
 //   กำไรเดือน = เงินเข้าจริงจาก Grab + เงินที่ทองหล่อเก็บจากพระราม9 (เฉพาะมุมทองหล่อ) − ค่าใช้จ่ายจากบิลในระบบ − ค่าใช้จ่ายคงที่ที่กรอก
 //   ค่าใช้จ่ายคงที่: ช่องรายปีหาร 12 · ช่องที่ผูกหมวดบิล (ค่าน้ำค่าไฟ) ถ้าเดือนนั้นมีบิลแล้วไม่นับซ้ำ
 //   ภาษี = ภาษีเงินได้บุคคลธรรมดาทั้งกิจการ เทียบ 2 วิธี (เหมา 60% / ตามจริง) ใช้ personalTax ตัวเดียวกับรายงาน Grab
-import { getHubReport, getHubGaps, getHubBills, getOneoff, markOneoff, getHubAssume, saveHubAssume, todayIso } from '../shared/data.js';
+import { getHubReport, getHubGaps, getHubBills, getOneoff, markOneoff, getR9Due, addR9Settle, undoR9Settle, getHubAssume, saveHubAssume, todayIso } from '../shared/data.js';
 import { STOCK_HUB_UI as H, TAX_TH } from '../shared/config.js';
 import { personalTax } from '../shared/calc.js';
 import { fillText } from '../shared/format.js';
@@ -14,7 +14,7 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const sum = (list, f) => list.reduce((s, x) => s + num(f(x)), 0);
 const shiftMonth = (ym, n) => { const d = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
-export const reportState = () => ({ branch: 'tl', month: todayIso().slice(0, 7), d: null, ready: false, error: false, open: null, bills: {}, once: null, onceBusy: false });
+export const reportState = () => ({ branch: 'tl', month: todayIso().slice(0, 7), d: null, ready: false, error: false, open: null, bills: {}, once: null, onceBusy: false, due: null, dueBusy: false, dueUndo: null });
 export async function loadReport(rs) {
   rs.error = false; rs.ready = false; rs.open = null; rs.bills = {}; rs.once = null;
   try {
@@ -73,6 +73,42 @@ export async function toggleOnce(rs, key) {
   try { const res = await markOneoff(bill, Number(seq), row.personal, staffCode() || ''); if (!res || !res.ok) throw new Error('bad'); toast(row.personal ? H.report.onceToPersonal : H.report.onceToShop); }
   catch { row.personal = !row.personal; toast(H.report.onceFail); rs.onceBusy = false; return false; }
   rs.onceBusy = false; return true;
+}
+// ---------- ยอดค้างพระราม9 ----------
+// ยอดรวมของแต่ละกอง (goods = ส่งจากทองหล่อ · bill = ซื้อให้มีใบเสร็จ · nobill = ซื้อให้ไม่มีบิล)
+export function dueTotals(d) {
+  const t = { goods: sum(d.goods, x => x.amount), bill: sum(d.bill, x => x.amount), nobill: sum(d.nobill, x => x.amount) };
+  return { ...t, all: t.goods + t.bill + t.nobill };
+}
+// โหลดเมื่อกดเปิดครั้งแรก (โหลดไม่ได้ = 'fail' กดอีกครั้งเพื่อลองใหม่)
+export async function loadDue(rs) {
+  rs.due = 'loading';
+  try { const r = await getR9Due(); if (!r || !Array.isArray(r.goods) || !Array.isArray(r.bill) || !Array.isArray(r.nobill)) throw new Error('bad'); rs.due = r; }
+  catch { rs.due = 'fail'; }
+}
+// บันทึกว่าเคลียร์ยอดแล้ว (date = YYYY-MM-DD · amount = บาท) แล้วโหลดยอดค้างใหม่
+export async function saveDue(rs, date, amount) {
+  const X = H.report.due, a = Number(amount), last = rs.due && rs.due.last ? rs.due.last.date : '';
+  if (rs.dueBusy || !rs.due || !rs.due.goods) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || !(a > 0) || date > todayIso() || (last && date <= last)) { toast(X.bad); return false; }
+  rs.dueBusy = true;
+  try {
+    const res = await addR9Settle(date, a, staffCode() || '');
+    if (!res || !res.ok) throw new Error('bad');
+    await loadDue(rs);
+    rs.dueUndo = rs.due && rs.due.last ? rs.due.last.id : null;
+    toast(X.saved);
+  } catch { toast(X.saveFail); rs.dueBusy = false; return false; }
+  rs.dueBusy = false; return true;
+}
+// ยกเลิกการเคลียร์ที่เพิ่งบันทึกในรอบนี้ (กดผิด)
+export async function undoDue(rs) {
+  const X = H.report.due;
+  if (rs.dueBusy || !rs.dueUndo) return false;
+  rs.dueBusy = true;
+  try { const res = await undoR9Settle(rs.dueUndo); if (!res || !res.ok) throw new Error('bad'); rs.dueUndo = null; await loadDue(rs); toast(X.undone); }
+  catch { toast(X.saveFail); rs.dueBusy = false; return false; }
+  rs.dueBusy = false; return true;
 }
 // โหลดรายการบิลของหมวดที่เปิดอยู่ (ครั้งเดียวต่อหมวด · โหลดไม่ได้ = null แตะซ้ำเพื่อลองใหม่)
 export async function loadBills(rs) {

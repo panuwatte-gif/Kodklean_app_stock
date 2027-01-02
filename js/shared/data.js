@@ -1183,5 +1183,9 @@ export const getHubGaps = (month, branch) => dbPost('rpc/kk_hub_income_gaps', { 
 // ของที่ซื้อครั้งเดียว: รายการ + เจ้าของเลือกว่าเป็นของร้านหรือส่วนตัว (รายงานหักยอดส่วนตัวออกให้เอง)
 export const getOneoff = branch => dbPost('rpc/kk_hub_oneoff_list', { p_branch: branch, p_days: 120 });
 export const markOneoff = (bill, seq, personal, by) => dbPost('rpc/kk_hub_oneoff_mark', { p_bill_id: bill, p_seq: seq, p_personal: personal, p_by: by });
+// ยอดค้างพระราม9 → ทองหล่อ: ดูยอด / บันทึกว่าเคลียร์แล้ว / ยกเลิกที่เพิ่งบันทึก
+export const getR9Due = () => dbPost('rpc/kk_hub_r9_due', {});
+export const addR9Settle = (date, amount, by) => dbPost('rpc/kk_hub_r9_settle_add', { p_date: date, p_amount: amount, p_by: by });
+export const undoR9Settle = id => dbPost('rpc/kk_hub_r9_settle_undo', { p_id: id });
 export const getHubAssume = () => dbPost('rpc/kk_hub_assume_list', {});
 export const saveHubAssume = (rows, by) => dbPost('rpc/kk_hub_assume_save', { p_rows: rows, p_by: by });

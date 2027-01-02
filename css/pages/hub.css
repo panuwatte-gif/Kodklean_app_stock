@@ -377,3 +377,21 @@
 .k-pick { flex: none; min-width: 76px; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid #1E7A3C; background: #E7F4E9; color: #1E7A3C; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .k-pick.is-mine { border-color: #8A5A12; background: #FFF0CF; color: #8A5A12; }
 .k-pick:focus-visible { outline: 2px solid #1E7A3C; outline-offset: 2px; }
+/* ยอดค้างพระราม9 */
+.k-due__sum { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 10px !important; font-size: 14.5px !important; color: #2E2A24 !important; }
+.k-due__sum b { font-family: Anuphan, sans-serif; font-size: 28px; font-weight: 800; line-height: 1.2; color: #8A3A12; font-variant-numeric: tabular-nums; }
+.k-due__b { border-top: 1px solid #E8E0D2; }
+.k-due__b summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 6px 0; cursor: pointer; list-style: none; }
+.k-due__b summary::-webkit-details-marker { display: none; }
+.k-due__b summary > span { display: grid; min-width: 0; }
+.k-due__b summary b { font-size: 15px; font-weight: 700; color: #2E2A24; }
+.k-due__b summary small { font-size: 12.5px; color: #6B6255; line-height: 1.5; }
+.k-due em { flex: none; font-style: normal; font-weight: 700; font-size: 15px; color: #2E2A24; font-variant-numeric: tabular-nums; }
+.k-due__b .k-once { max-height: 40vh; padding-left: 10px; }
+.k-due__b .k-once em { font-weight: 600; font-size: 14px; }
+.k-due__form { display: grid; gap: 10px; margin: 6px 0 10px; padding: 12px; border-radius: 14px; background: #FBF7EE; }
+.k-due__form h4 { margin: 0; font-size: 15px; font-weight: 800; color: #2E2A24; }
+.k-due__form label { display: grid; gap: 4px; font-size: 13.5px; color: #5A5144; }
+.k-due__form input { height: 48px; padding: 0 12px; border: 1.5px solid #D9CFBD; border-radius: 12px; background: #fff; font: inherit; font-size: 16px; color: #2E2A24; }
+.k-due__form .k-btn[disabled] { opacity: .55; }
+.k-due__form .k-link { justify-self: start; min-height: 44px; margin: 0; }

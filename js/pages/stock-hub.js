@@ -13,8 +13,8 @@ import { todayBody, halfNow } from './hub-today.js';
 import { balanceBody, balanceTable, balanceHead } from './hub-balance.js';
 import { inoutBody, formTable, inoutFoot } from './hub-inout.js';
 import { dataState, loadData, dataBody, dataClick, branchSeg } from './hub-data.js';
-import { reportState, loadReport, reportClick, loadBills, loadOnce, toggleOnce, assumeState, loadAssume, assumeInput, assumeSave } from './hub-money.js';
-import { reportBody, reportHead, onceBox } from './hub-report.js';
+import { reportState, loadReport, reportClick, loadBills, loadOnce, toggleOnce, loadDue, saveDue, undoDue, assumeState, loadAssume, assumeInput, assumeSave } from './hub-money.js';
+import { reportBody, reportHead, onceBox, dueBox } from './hub-report.js';
 import { buyState, loadBuy, buyBody, buyHead } from './hub-buy.js';
 import { assumeBody, assumeHero, assumeFoot, assumeSums } from './hub-assume.js';
 
@@ -125,6 +125,15 @@ export function createHub(root, redraw) {
       if (id === 'inout') return ioClick(event, hit);
       if (id === 'data') { if (dataClick(event, ds)) redraw(); return true; }
       if (id === 'report' && hit('[data-hub-once-open]')) { const p = loadOnce(rs); swap('#hub-once', onceBox(rs)); await p; swap('#hub-once', onceBox(rs)); return true; }
+      // ยอดค้างพระราม9: วาดเฉพาะกล่องนี้ หน้าไม่กระโดด
+      if (id === 'report' && hit('[data-hub-due-open]')) { const p = loadDue(rs); swap('#hub-due', dueBox(rs)); await p; swap('#hub-due', dueBox(rs)); return true; }
+      if (id === 'report' && hit('[data-hub-due-save]')) {
+        const box = document.querySelector('#hub-due'), date = box && box.querySelector('[data-hub-due-date]'), amount = box && box.querySelector('[data-hub-due-amount]');
+        const p = saveDue(rs, date ? date.value : '', amount ? amount.value : '');
+        if (rs.dueBusy) hit('[data-hub-due-save]').disabled = true;
+        if (await p) swap('#hub-due', dueBox(rs)); else { const b = document.querySelector('[data-hub-due-save]'); if (b) b.disabled = false; }
+        return true; }
+      if (id === 'report' && hit('[data-hub-due-undo]')) { await undoDue(rs); swap('#hub-due', dueBox(rs)); return true; }
       const once = id === 'report' && hit('[data-hub-once]');
       // เลือก ร้าน/ส่วนตัว: วาดเฉพาะกล่องนี้ หน้าไม่กระโดด · ตัวเลขกำไรด้านบนเปลี่ยนเมื่อโหลดรายงานใหม่
       if (once) { const p = toggleOnce(rs, once.dataset.hubOnce); swap('#hub-once', onceBox(rs)); await p; swap('#hub-once', onceBox(rs)); return true; }
